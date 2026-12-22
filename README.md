@@ -10,7 +10,7 @@ At eight workspaces, adaptive scheduling cut median check latency from **7.04 s 
 
 ## Install
 
-macOS with Apple Command Line Tools. One C11 executable, about 89 KiB on Apple Silicon. No runtime packages or background service to install.
+macOS with Apple Command Line Tools. One C11 executable, about 90 KiB on Apple Silicon. No runtime packages or background service to install.
 
 ```sh
 git clone https://github.com/reybahl/arbiter.git
@@ -28,10 +28,12 @@ Restart your agents. In Codex, review the new hook with `/hooks`. Use `arbiter h
 
 Claude Code and Codex use a Bash PreToolUse hook. OpenCode uses a local plugin. Arbiter learns from the commands you run, including a custom `make check`, `go build` or `./verify`.
 
+**Learn once across linked Git worktrees.** Run `make check` in `packages/api` on one branch and the same command in `packages/api` on another branch uses that measurement. Each checkout still executes its own command with its own output, port and temporary directory when scheduled.
+
 | Automatic decision | What happens |
 |---|---|
 | **Observe** | The first eligible run starts immediately. A small wrapper measures CPU time and peak resident memory without assigning a port or changing the temp directory. |
-| **Manage** | At 128 MiB peak RSS or 0.5 CPU-seconds, the next identical command in that directory enters the scheduler. Three consecutive light successes return it to pass-through. |
+| **Manage** | At 128 MiB peak RSS or 0.5 CPU-seconds, the next identical command at the same repository-relative path enters the scheduler. Three consecutive light successes return it to pass-through. |
 | **Pass** | Cheap commands run directly. After 15 minutes the next run is sampled again. |
 
 Shared-cache operations such as `cargo build` and `npm install` still take a lock on the first run. Shell pipelines, assignments, substitutions and recognized interactive commands pass through. Use `ARBITER_BYPASS=1` to opt out. For custom PATH shims, try `arbiter shims install make go`.
@@ -44,7 +46,7 @@ arbiter run --port=3000 -- npm run dev         # server must read PORT
 arbiter run --lock="$PWD/app.db" -- ./migrate
 ```
 
-**Use explicit `arbiter run` when the first run must be capped.** New commands can overlap during observation. The first managed request starts a local Unix-socket daemon. It exits after 30 idle seconds. An unrelated application can still race a port handoff.
+**Use explicit `arbiter run` when the first run must be capped.** For simultaneous first runs of the same command across worktrees, one observes and the others wait up to ten seconds for its result. Different commands can still overlap. The first managed request starts a local Unix-socket daemon. It exits after 30 idle seconds. An unrelated application can still race a port handoff.
 
 ## Pick a policy
 
