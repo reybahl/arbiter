@@ -7,7 +7,7 @@ import sys
 import time
 import unittest
 
-BIN = str(Path(__file__).resolve().parents[1]/'arbiter')
+BIN = os.environ.get('TEST_ARBITER',str(Path(__file__).resolve().parents[1]/'arbiter'))
 
 def until(predicate,timeout=5):
     end = time.monotonic()+timeout
@@ -23,6 +23,7 @@ class Integration(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.env = dict(os.environ, ARBITER_HOME=str(self.root),ARBITER_IDLE='1')
+        self.env.pop('ARBITER_POLICY',None)
         self.env.pop('ARBITER_ACTIVE',None)
         self.env.pop('ARBITER_BYPASS',None)
     def cli(self,*args):

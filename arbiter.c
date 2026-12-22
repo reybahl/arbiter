@@ -16,10 +16,13 @@
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <poll.h>
+#include <termios.h>
+#include <sys/ioctl.h>
 
 #define MAX_JOBS 100
 #define MAX_PROFILES 256
-#define VERSION 1
+#define VERSION 2
 #define DIE(s) do { perror(s); exit(125); } while (0)
 #define EACH(j) for (Job *j = jobs; j < jobs + MAX_JOBS; ++j)
 enum { FREE, NEW, QUEUED, RUNNING, FOLLOW };
@@ -28,7 +31,7 @@ typedef uint64_t Key;
 typedef struct {
     unsigned version, op;
     Key agent, profile, lock, merge;
-    int weight, group, preempt, pid, status;
+    int weight, group, preempt, pid, status, policy, preferred;
     double cpu, wall;
     uint64_t rss;
     char name[80];
@@ -58,6 +61,9 @@ static int queuefd, idle = 30, stops, merges;
 static Sample host;
 static double busy, swap_rate, next_stop;
 static int budget, memory;
+static unsigned long started_jobs, redirects;
+static uint64_t max_deferred;
+static int last_policy;
 static void path(char *out, size_t size, const char *dir, const char *name) {
     if (snprintf(out, size, "%s/%s", dir, name) >= (int)size) {
         fprintf(stderr, "path too long: %s/%s\n", dir, name); exit(125);
@@ -180,7 +186,22 @@ static void headroom(void) {
     if (host.pressure > 1 || swap_rate > 8) memory /= 2;
     if (host.pressure >= 4 || swap_rate > 64) memory = 0;
 }
-static int port(void) {
+static int port(int preferred) {
+    if (preferred) {
+        bool busy_port = false;
+        EACH(j) if (j->state == RUNNING && j->grant.port == preferred) busy_port=true;
+        if (!busy_port) {
+            int fd=socket(AF_INET,SOCK_STREAM,0);
+            if (fd<0) return -1;
+            struct sockaddr_in a={.sin_family=AF_INET,.sin_addr.s_addr=htonl(INADDR_LOOPBACK),
+                                  .sin_port=htons((uint16_t)preferred)};
+            int err=bind(fd,(void *)&a,sizeof a) ? errno : 0;
+            close(fd);
+            if (!err) return preferred;
+            if (err!=EADDRINUSE) return -1;
+        }
+        redirects++;
+    }
     for (int n = 0; n < 64; n++) {
         int fd = socket(AF_INET, SOCK_STREAM, 0);
         struct sockaddr_in a = {.sin_family=AF_INET, .sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
@@ -236,10 +257,18 @@ static bool blocked(Job *j) {
         if (k->state == RUNNING && k->req.lock == j->req.lock) return true;
     return false;
 }
-static void schedule(void) {
-    int active = 0, cpu = 0, ram = 0;
+// A fixed-cap lease also constrains later arrivals in the same daemon.
+static bool fits(Job *j, int active, int cap, int cpu, int ram) {
+    if (!active) return true;
+    if (active >= cap) return false;
+    if (j->req.policy) return active < j->req.policy;
+    return cpu+j->grant.weight <= budget && ram+j->grant.ram <= memory;
+}
+static void admit(void) {
+    int active = 0, cpu = 0, ram = 0, cap = MAX_JOBS;
     double t = now();
     EACH(j) if (j->state == RUNNING) {
+        if (j->req.policy && j->req.policy<cap) cap=j->req.policy;
         active++; cpu += j->grant.weight; ram += remaining(j,t);
     }
     preempt(active);
@@ -250,7 +279,7 @@ static void schedule(void) {
         EACH(j) if (j->state == QUEUED && !blocked(j)) {
             cost(j);
             if (!old || j->entered < old->entered) old = j;
-            if (active && (cpu+j->grant.weight > budget || ram+j->grant.ram > memory)) continue;
+            if (!fits(j,active,cap,cpu,ram)) continue;
             int count = 0;
             EACH(k) if (k->state == RUNNING && k->req.agent == j->req.agent) count++;
             if (count < fewest || (count == fewest && j->entered < best->entered)) {
@@ -260,36 +289,35 @@ static void schedule(void) {
         // Reserve the next slot for the oldest after three bypasses, even if
         // that means draining all workers to fit an oversize request.
         if (old && (old->skips >= 3 || now()-old->entered >= 2)) {
-            if (active && (cpu+old->grant.weight > budget || ram+old->grant.ram > memory)) return;
+            if (!fits(old,active,cap,cpu,ram)) return;
             best = old;
         }
         if (!best) return;
         EACH(k) if (k->state == QUEUED && k->entered < best->entered) k->skips++;
-        best->grant.port = port();
+        best->grant.port = port(best->req.preferred);
         strcpy(best->grant.dir, "/tmp/arbiter.XXXXXXXX");
         if (best->grant.port < 0 || !mkdtemp(best->grant.dir)) {
             reply(best, 125); release(best, 125); continue;
         }
         best->state = RUNNING; best->began = now();
         if (!reply(best, 0)) { release(best, 125); continue; }
+        if (best->req.policy && best->req.policy<cap) cap=best->req.policy;
         active++; cpu += best->grant.weight; ram += best->grant.ram;
     }
 }
-static void snapshot(int fd) {
-    dprintf(fd, "arbiter   CPU %.0f%%  budget %d/%d   RAM est. %llu MiB   pressure %d   swap %llu MiB  out %.1f MiB/s   stops %d  merged %d\n",
-            busy*100, budget, host.cores, host.available/MIB, host.pressure, host.swap/MIB, swap_rate, stops, merges);
-    dprintf(fd, "STATE      PID   PORT  CPU  PEAK   RSS  HELD    WAIT     RUN  AGENT     COMMAND\n");
-    double t = now();
-    EACH(j) if (j->state >= QUEUED) {
-        bool run = j->state == RUNNING;
-        dprintf(fd, "%-7s %6d  %5d   %2d %5llu %5llu %5d %6.2fs %6.2fs  %08x  %s\n",
-                j->resume ? "paused" : run ? "running" : j->state == FOLLOW ? "joined" : "queued",
-                j->req.pid, j->grant.port, j->grant.weight, j->predicted/MIB, j->live/MIB,
-                run ? remaining(j,t) : j->grant.ram,
-                (run ? j->began : t)-j->entered, run ? t-j->began : 0,
-                (unsigned)j->req.agent, j->req.name);
+static void schedule(void) {
+    admit();
+    uint64_t queued=0;
+    EACH(j) if (j->state==QUEUED) {
+        if (!j->predicted) cost(j);
+        queued+=j->predicted;
     }
+    if (queued>max_deferred) max_deferred=queued;
 }
+static int connect_daemon(void);
+static void send_request(int fd, Request r);
+#include "dashboard.h"
+
 static void handle(Job *j) {
     Request *r = &j->input;
     ssize_t n = read(j->fd, (char *)r+j->bytes, sizeof(*r)-j->bytes);
@@ -308,6 +336,8 @@ static void handle(Job *j) {
     if (j->state == NEW) {
         if (r->op == RUN) {
             r->name[sizeof r->name-1] = 0;
+            for (char *p=r->name; *p; p++)
+                if ((unsigned char)*p<32 || (unsigned char)*p>126) *p='?';
             r->pid = 0;
             j->req = *r; j->entered = now(); j->state = QUEUED;
             if (r->merge) EACH(k) if (k != j && (k->state == RUNNING || k->state == QUEUED)
@@ -316,11 +346,12 @@ static void handle(Job *j) {
             }
             return;
         }
-        if (r->op == TOP) { headroom(); snapshot(j->fd); }
+        if (r->op == TOP) { headroom(); snapshot(j->fd,r); }
         if (r->op == STATS) database(true, j->fd);
         if (r->op == PING) reply(j, 0);
     } else if (j->state == RUNNING && r->op == START && r->pid > 1 && !j->req.pid) {
         j->req.pid = r->pid; j->registered = now();
+        started_jobs++; last_policy=j->req.policy;
         if (reply(j, 0)) return;
     } else if (j->state == RUNNING && r->op == DONE) {
         j->req.pid = 0;
@@ -470,7 +501,7 @@ static Reply receive(int fd) {
 static volatile sig_atomic_t target;
 static void forward(int sig) { if (target) kill(target, sig); }
 static double secs(struct timeval tv) { return tv.tv_sec + tv.tv_usec*1e-6; }
-static int run(Request r, char **cmd) {
+static int run(Request r, char **cmd, bool automatic) {
     int fd = connect_daemon();
     send_request(fd, r);
     Reply b = receive(fd);
@@ -478,7 +509,7 @@ static int run(Request r, char **cmd) {
     char portstr[16], sock[128];
     snprintf(portstr, sizeof portstr, "%d", b.port);
     path(sock, sizeof sock, b.dir, "job.sock");
-    setenv("PORT", portstr, 1); setenv("TMPDIR", b.dir, 1);
+    setenv("PORT", portstr, !automatic); setenv("TMPDIR", b.dir, 1);
     setenv("ARBITER_SOCKET", sock, 1); setenv("ARBITER_ACTIVE", "1", 1);
     int gate[2];
     if (pipe(gate)) DIE("pipe");
@@ -513,6 +544,7 @@ static int run(Request r, char **cmd) {
 static const char *base(const char *p) {
     const char *q = strrchr(p, '/'); return q ? q+1 : p;
 }
+#include "hooks.h"
 static const char *names[] = {"cargo","tsc","pytest","next","npm","pnpm","bun",NULL};
 static bool shim(const char *name) {
     for (int i = 0; names[i]; i++) if (!strcmp(name,names[i])) return true;
@@ -530,11 +562,15 @@ static void install(void) {
             if (n != (ssize_t)strlen(bin) || memcmp(dest,bin,n)) DIE(file);
         }
     }
-    printf("export PATH=\"%s:$PATH\"\n", dir);
+    char *q=quoted(dir,'\'');
+    printf("export PATH=%s:\"$PATH\"\n",q);
+    free(q);
 }
 static void unshim(char **args) {
     char *paths = strdup(getenv("PATH") ? getenv("PATH") : ""), *s = paths, *part;
+    if (!paths) DIE("PATH");
     char *out = calloc(strlen(paths)+2, 1);
+    if (!out) DIE("PATH");
     struct stat me, other;
     char bin[PATH_MAX], file[PATH_MAX];
     if (proc_pidpath(getpid(),bin,sizeof bin) <= 0 || stat(bin,&me)) DIE("executable");
@@ -546,7 +582,9 @@ static void unshim(char **args) {
     }
     setenv("PATH",out,1); args[0] = (char *)base(args[0]);
     free(out); free(paths);
-    if (getenv("ARBITER_BYPASS") || getenv("ARBITER_ACTIVE")) {
+    bool skip=!target_command(args[0],args[1]);
+    for (int i=1;args[i];i++) if (interactive_flag(args[i])) skip=true;
+    if (skip || getenv("ARBITER_BYPASS") || getenv("ARBITER_ACTIVE")) {
         execvp(args[0],args); DIE(args[0]);
     }
 }
@@ -569,46 +607,68 @@ static Key location(const char *s) {
     return hash(0,buf);
 }
 static int usage(void) {
-    fprintf(stderr,"arbiter run [--class=heavy|medium|light] [--agent=ID] [--lock=PATH] [--coalesce=KEY] [--preempt] -- CMD ...\n"
-                   "arbiter top [--once] | shims install | profiles | ping [N]\n");
+    fprintf(stderr,"arbiter run [--policy=fixed:2|fixed:3|adaptive] [--port=N] [--class=heavy|medium|light] [--agent=ID] [--lock=PATH] [--coalesce=KEY] [--preempt] -- CMD ...\n"
+                   "arbiter top [--once] | shims install | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode]\n");
     return 2;
 }
 int main(int argc, char **argv) {
     bool wrapped = shim(base(argv[0]));
+    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.1.0"); return 0; }
+    if (!wrapped && argc==2 && (!strcmp(argv[1],"--help") || !strcmp(argv[1],"-h"))) {
+        usage(); return 0;
+    }
     if (wrapped) unshim(argv);
+    if (!wrapped && argc>1 && !strcmp(argv[1],"hook")) {
+        int status=hook_cli(argc,argv);
+        return status==2 ? usage() : status;
+    }
+    const char *global_policy=NULL;
+    if (!wrapped && argc>=3 && !strncmp(argv[1],"--policy=",9)) {
+        global_policy=argv[1]+9; argc--; argv++;
+    }
     init();
     if (!wrapped && argc < 2) return usage();
     if (!wrapped && strcmp(argv[1],"run")) {
+        if (global_policy) return usage();
         if (!strcmp(argv[1],"shims") && argc == 3 && !strcmp(argv[2],"install")) { install(); return 0; }
         int op = !strcmp(argv[1],"top") ? TOP : !strcmp(argv[1],"ping") ? PING :
                  !strcmp(argv[1],"profiles") ? STATS : 0;
-        if (!op) return usage();
-        bool live = op == TOP && isatty(1) && argc == 2;
+        if (!op || argc>3 || (op==TOP && argc==3 && strcmp(argv[2],"--once"))) return usage();
+        if (op==TOP && argc==2 && isatty(0) && isatty(1) &&
+            (!getenv("TERM") || strcmp(getenv("TERM"),"dumb"))) return dashboard();
         int n = op == PING && argc == 3 ? atoi(argv[2]) : 1;
         double t = now();
-        for (int i = 0; live || i < n; i++) {
+        for (int i = 0; i < n; i++) {
             int fd = connect_daemon();
             send_request(fd,(Request){.op=op});
             if (op == PING) receive(fd);
             else {
-                if (live) printf("\033[H\033[2J");
                 char buf[4096]; ssize_t len;
                 while ((len = read(fd,buf,sizeof buf)) > 0) fwrite(buf,1,len,stdout);
                 fflush(stdout);
             }
             close(fd);
-            if (live) sleep(1);
         }
         if (op == PING && n > 0) printf("%.3f us/rpc\n",1e6*(now()-t)/n);
         return 0;
     }
+    bool automatic=wrapped;
+    const char *policy=global_policy ? global_policy : getenv("ARBITER_POLICY");
     const char *lock = NULL, *merge = NULL, *agent = getenv("ARBITER_AGENT");
     Request r = {.op=RUN, .group=!isatty(0) && !isatty(1) && !isatty(2)};
     int i = 0;
     if (!wrapped) {
         for (i=2; i<argc && strcmp(argv[i],"--"); i++) {
             char *v = argv[i];
-            if (!strcmp(v,"--class=heavy")) r.weight=4;
+            if (!strcmp(v,"--auto")) automatic=true;
+            else if (!strncmp(v,"--policy=",9)) policy=v+9;
+            else if (!strncmp(v,"--port=",7)) {
+                char *end;
+                long value=strtol(v+7,&end,10);
+                if (*end || value<1 || value>65535) return usage();
+                r.preferred=(int)value;
+            }
+            else if (!strcmp(v,"--class=heavy")) r.weight=4;
             else if (!strcmp(v,"--class=medium")) r.weight=2;
             else if (!strcmp(v,"--class=light")) r.weight=1;
             else if (!strncmp(v,"--agent=",8)) agent=v+8;
@@ -619,8 +679,18 @@ int main(int argc, char **argv) {
         }
         if (++i >= argc) return usage();
     }
+    if (policy && strcmp(policy,"adaptive")) {
+        if (!strcmp(policy,"fixed:2")) r.policy=2;
+        else if (!strcmp(policy,"fixed:3")) r.policy=3;
+        else return usage();
+    }
     char **cmd = argv+i;
     const char *tool = base(cmd[0]);
+    if (automatic) {
+        bool skip=getenv("ARBITER_BYPASS") || getenv("ARBITER_ACTIVE") || !target_command(tool,cmd[1]);
+        for (int k=1;cmd[k];k++) if (interactive_flag(cmd[k])) skip=true;
+        if (skip) { execvp(cmd[0],cmd); DIE(cmd[0]); }
+    }
     bool cargo = !strcmp(tool,"cargo");
     if (!r.weight) r.weight = cargo || !strcmp(tool,"next") ? 4 : !strcmp(tool,"pytest") ? 1 : 2;
     if (!lock && cargo) lock = getenv("CARGO_TARGET_DIR") ? getenv("CARGO_TARGET_DIR") : "target";
@@ -637,7 +707,10 @@ int main(int argc, char **argv) {
         r.merge = hash(r.profile,merge);
         r.merge ^= r.lock;
     }
-    snprintf(r.name,sizeof r.name,"%s",tool);
+    if (cmd[1] && (!strcmp(tool,"cargo") || !strcmp(tool,"next") || !strcmp(tool,"npm") ||
+                   !strcmp(tool,"pnpm") || !strcmp(tool,"bun")) && target_command(tool,cmd[1]))
+        snprintf(r.name,sizeof r.name,"%s %s",tool,cmd[1]);
+    else snprintf(r.name,sizeof r.name,"%s",tool);
     for (char *s = r.name; *s; s++) if ((unsigned char)*s < 32) *s='?';
-    return run(r,cmd);
+    return run(r,cmd,automatic);
 }

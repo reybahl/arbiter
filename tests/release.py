@@ -1,0 +1,221 @@
+import json
+import os
+from pathlib import Path
+import pty
+import select
+import shlex
+import shutil
+import signal
+import socket
+import subprocess as sp
+import tempfile
+import termios
+import time
+import unittest
+
+BIN=os.environ.get('TEST_ARBITER', str(Path(__file__).resolve().parents[1]/'arbiter'))
+
+class Release(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory(dir='/tmp')
+        self.addCleanup(tmp.cleanup)
+        self.home=Path(tmp.name)
+        self.env=dict(os.environ,HOME=tmp.name,ARBITER_HOME=str(self.home/'run'),ARBITER_IDLE='1',TERM='xterm-256color')
+        for k in ('CODEX_HOME','CLAUDE_CONFIG_DIR','XDG_CONFIG_HOME','ARBITER_BYPASS','ARBITER_ACTIVE','ARBITER_POLICY'):
+            self.env.pop(k,None)
+        self.claude=self.home/'.claude/settings.json'
+        self.codex=self.home/'.codex/hooks.json'
+        self.plugin=self.home/'.config/opencode/plugins/arbiter.js'
+
+    def cli(self,*args,data=None,ok=True):
+        p=sp.run([BIN,*args],env=self.env,cwd=self.home,input=data,text=True,capture_output=True,timeout=8)
+        self.assertEqual(p.returncode==0,ok,p.stderr)
+        return p.stdout
+
+    def event(self,cmd,agent='claude',tool='Bash'):
+        payload={'hook_event_name':'PreToolUse','tool_name':tool,
+                 'tool_input':{'command':cmd,'description':'café 🐋','timeout':45000,'other':[None,True,{'k':-1.5}]}}
+        output=self.cli('hook',agent,data=json.dumps(payload))
+        if not output: return None
+        result=json.loads(output)['hookSpecificOutput']
+        self.assertEqual(result['hookEventName'],'PreToolUse')
+        self.assertEqual(result.get('permissionDecision'),'allow' if agent=='codex' else None)
+        new=result['updatedInput']
+        rewritten=new.pop('command')
+        payload['tool_input'].pop('command')
+        self.assertEqual(new,payload['tool_input'])
+        return rewritten
+
+    def test_exact_roundtrip(self):
+        self.assertEqual(self.cli('hook','status').count('absent'),3)
+        for before in [None,'{  }\n','{ "hooks" : { "Stop": [] }, "x":1.0 }\n',
+                       '{"hooks":{"PreToolUse":[  ]}}',
+                       '{"hooks":{"PreToolUse":[ {"matcher":"Read", "hooks":[{"type":"command","command":"echo other"}]} ]}}']:
+            files=[self.claude,self.codex]
+            for f in files:
+                f.parent.mkdir(exist_ok=True)
+                if before is not None: f.write_text(before)
+            self.cli('hook','install')
+            files.append(self.plugin)
+            state=[f.read_bytes() for f in files]
+            self.cli('hook','install')
+            self.assertEqual(state,[f.read_bytes() for f in files])
+            self.assertEqual(self.cli('hook','status').count('installed'),3)
+            for f in files[:2]:
+                hook=json.loads(f.read_text())['hooks']['PreToolUse'][0]
+                self.assertEqual(hook['matcher'],'Bash')
+                self.assertEqual(Path(shlex.split(hook['hooks'][0]['command'])[0]).resolve(),Path(BIN).resolve())
+            self.cli('hook','uninstall')
+            self.cli('hook','uninstall')
+            for f in files:
+                if before is None or f==self.plugin: self.assertFalse(f.exists())
+                else:
+                    self.assertEqual(f.read_text(),before)
+                    f.unlink()
+
+    def test_preserves_later_additions(self):
+        self.cli('hook','install','codex')
+        config=json.loads(self.codex.read_text())
+        item={'matcher':'Read','hooks':[{'type':'command','command':'my-command'}]}
+        config['hooks']['PreToolUse'].insert(0,item)
+        config['other']=123
+        self.codex.write_text(json.dumps(config,indent=2))
+        self.cli('hook','uninstall','codex')
+        self.assertEqual(json.loads(self.codex.read_text()),{'other':123,'hooks':{'PreToolUse':[item]}})
+        self.assertFalse(self.claude.exists())
+
+    def test_invalid_or_conflicting_configs(self):
+        self.codex.parent.mkdir()
+        for value in ['{"hooks":', '{"hooks":42}','{"hooks":{"PreToolUse":{}}}', '{"hooks":{},"hooks":{}}',
+                      '{"x":"bad\\u123"}','[true]', '{"hooks":{"PreToolUse":[{"hooks":"oops"}]}}']:
+            self.codex.write_text(value)
+            self.cli('hook','install',ok=False)
+            self.assertEqual(self.codex.read_text(),value)
+            self.assertFalse(self.claude.exists())
+        self.codex.unlink()
+        self.plugin.parent.mkdir(parents=True)
+        self.plugin.write_text('my custom plugin')
+        self.cli('hook','install',ok=False)
+        self.assertEqual(self.plugin.read_text(),'my custom plugin')
+        self.assertFalse(self.claude.exists())
+
+    def test_rewrite_only_literals(self):
+        for cmd in ['cargo build --release','cargo check','cargo test -- --nocapture','tsc --noEmit',
+                    'next build','pytest -q "a b.py"', "pytest -k 'a | b'",'bun install','npm install','pnpm install']:
+            for agent in ['claude','codex']:
+                out=self.event(cmd,agent)
+                self.assertTrue(out.endswith(' run --auto -- '+cmd),out)
+                self.assertIsNone(self.event(out,agent))
+        for cmd in ['git status','cargo fmt','cargo building','npm run build','npm login','tsc --watch',
+                    'pytest --pdb','tsc --help','bash -i','next dev','pytest | tee out','cargo test && echo end',
+                    'ENV=x cargo test','pytest "$HOME"','tsc $(echo oops)','tsc; true','tsc\necho x',
+                    'pytest 2>file','tsc \x60pwd\x60','tsc # comment','tsc "unclosed','ARBITER_BYPASS=1 cargo build']:
+            self.assertIsNone(self.event(cmd),cmd)
+        self.assertIsNone(self.event('cargo build',tool='Read'))
+        self.env['ARBITER_BYPASS']='1'
+        self.assertIsNone(self.event('cargo build'))
+        self.assertEqual(self.cli('hook','rewrite',data='pytest'),'')
+
+    def test_hook_exec_with_quotes_and_spaces(self):
+        folder=self.home/"dev's tools"
+        folder.mkdir()
+        binary=folder/'arbiter'
+        shutil.copy2(BIN,binary)
+        self.env['PATH']=str(folder)+':'+self.env['PATH']
+        fake=folder/'pytest'
+        fake.write_text('#!/bin/sh\nprintf "%s|%s|%s" "$ARBITER_ACTIVE" "$1" "$2"\n')
+        fake.chmod(0o700)
+        sp.run([binary,'hook','install','claude'],env=self.env,check=True,stdout=sp.PIPE)
+        hook=json.loads(self.claude.read_text())['hooks']['PreToolUse'][0]['hooks'][0]['command']
+        payload=json.dumps(dict(hook_event_name='PreToolUse',tool_name='Bash',tool_input={'command':"""pytest "a b" 'c | d'"""}))
+        out=sp.check_output(['/bin/sh','-c',hook],env=self.env,text=True,input=payload)
+        rewritten=json.loads(out)['hookSpecificOutput']['updatedInput']['command']
+        for expected in ['1|a b|c | d','|a b|c | d']:
+            self.assertEqual(sp.check_output(['/bin/sh','-c',rewritten],env=self.env,text=True),expected)
+            self.env['ARBITER_BYPASS']='1'
+
+    def test_opencode_plugin(self):
+        self.cli('hook','install','opencode')
+        module=self.home/'test.mjs'
+        module.write_text(self.plugin.read_text())
+        script="""
+        import plugin from './test.mjs'
+        import assert from 'node:assert/strict'
+        let before
+        await plugin.setup({tool:{hook:async (name, fn)=>{assert.equal(name,'execute.before');before=fn}}})
+        const event={tool:'bash',input:{command:'cargo build',description:'ok'}}
+        before(event)
+        assert(event.input.command.endsWith(' run --auto -- cargo build'))
+        assert.equal(event.input.description,'ok')
+        const old=await plugin.server()
+        const output={args:{command:'tsc --noEmit'}}
+        await old['tool.execute.before']({tool:'bash'},output)
+        assert(output.args.command.endsWith(' run --auto -- tsc --noEmit'))
+        for (const cmd of ['npm view','bash -i','cargo check | cat']) {
+          const input={command:cmd};before({tool:'bash',input});assert.equal(input.command,cmd)
+        }
+        process.env.ARBITER_BYPASS='1'
+        const input={command:'cargo build'};before({tool:'bash',input});assert.equal(input.command,'cargo build')
+        """
+        sp.run(['node','--input-type=module','-e',script],cwd=self.home,env=self.env,check=True,timeout=12)
+
+    def test_shims_are_selective(self):
+        self.cli('shims','install')
+        folder=self.home/'run/shims'
+        self.env['PATH']=f'{folder}:{self.home}:'+self.env['PATH']
+        for name in ['cargo','tsc','next','pytest','npm','pnpm','bun']:
+            f=self.home/name
+            f.write_text('#!/bin/sh\necho "${ARBITER_ACTIVE:-direct}"\n')
+            f.chmod(0o700)
+        for cmd in ['npm login','cargo fmt','next dev','tsc --watch','pytest --pdb','pnpm start','bun run']:
+            self.assertEqual(sp.check_output(cmd.split(),env=self.env,text=True).strip(),'direct')
+        for cmd in ['cargo test','next build','npm install','pytest -q','tsc --noEmit']:
+            self.assertEqual(sp.check_output(cmd.split(),env=self.env,text=True).strip(),'1')
+
+    def test_fixed_modes(self):
+        self.cli('run','--policy=fixed:0','--','true',ok=False)
+        for n in (2,3):
+            ps=[sp.Popen([BIN,f'--policy=fixed:{n}','run','--','/bin/sleep','.65'],
+                         env=self.env,stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL) for _ in range(4)]
+            try:
+                end=time.monotonic()+3
+                while time.monotonic()<end:
+                    view=self.cli('top','--once')
+                    if view.count('running')+view.count('\nqueued')==4: break
+                    time.sleep(.02)
+                self.assertEqual(view.count('running'),n,view)
+                self.assertEqual(view.count('\nqueued'),4-n,view)
+            finally:
+                for p in ps: p.wait(timeout=5)
+
+    def test_busy_port(self):
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1',0)); sock.listen()
+            port=sock.getsockname()[1]
+            actual=self.cli('run',f'--port={port}','--','sh','-c','echo "$PORT"')
+            self.assertNotEqual(int(actual),port)
+            self.assertIn('1 busy ports avoided',self.cli('top','--once'))
+
+    def test_terminal_restore(self):
+        for key in [b'q',None]:
+            master,slave=pty.openpty()
+            original=termios.tcgetattr(slave)
+            p=sp.Popen([BIN,'top'],env=self.env,stdin=slave,stdout=slave,stderr=slave)
+            try:
+                data=b''
+                deadline=time.monotonic()+4
+                while b'max RSS' not in data and time.monotonic()<deadline and select.select([master],[],[],3)[0]:
+                    data+=os.read(master,8192)
+                self.assertIn(b'RSS/PEAK',data)
+                if key: os.write(master,key)
+                else: p.send_signal(signal.SIGINT)
+                self.assertEqual(p.wait(timeout=3),0)
+                while select.select([master],[],[],.05)[0]: data+=os.read(master,8192)
+                self.assertIn(b'\x1b[?25h\x1b[?1049l',data)
+                self.assertNotIn(b'\x1b[2J',data)
+                self.assertEqual(original,termios.tcgetattr(slave))
+            finally:
+                if p.poll() is None: p.kill(); p.wait()
+                os.close(master); os.close(slave)
+
+if __name__=='__main__': unittest.main(verbosity=2)

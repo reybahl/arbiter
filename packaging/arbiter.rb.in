@@ -1,0 +1,19 @@
+# Replace both tokens after tagging a public release. Verify with brew audit.
+class Arbiter < Formula
+  desc "Coordinate local builds and checks across coding agents"
+  homepage "https://github.com/reybahl/arbiter"
+  url "https://github.com/reybahl/arbiter/archive/refs/tags/v@VERSION@.tar.gz"
+  sha256 "@SHA256@"
+  license "MIT"
+  depends_on :macos
+
+  def install
+    system "make", "install", "PREFIX=#{prefix}"
+  end
+
+  test do
+    ENV["ARBITER_HOME"] = testpath.to_s
+    ENV["ARBITER_IDLE"] = "1"
+    assert_equal "ok", shell_output("#{bin}/arbiter run -- /bin/echo ok").strip
+  end
+end
