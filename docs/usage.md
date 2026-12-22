@@ -2,7 +2,7 @@
 
 ## Agent wiring
 
-Run `arbiter hook install` after installing the binary at its permanent path. The command configures all three adapters for the current user. To select just one, add `claude`, `codex` or `opencode`. The same selector works with `status` and `uninstall`.
+Run `arbiter hook install` after installing the binary at its permanent path. In a terminal, use ↑/↓ to move, Space to toggle and Enter to install the selected hooks. Existing hooks stay installed until explicitly removed. Without a terminal this command installs all three adapters. To select just one, add `claude`, `codex` or `opencode`. The same selector works with `status` and `uninstall`.
 
 | Adapter | Default file | Mechanism |
 |---|---|---|
@@ -89,3 +89,10 @@ A gate keeps the command from executing before PID registration. The wrapper own
 - RSS/peak is live process-tree RSS versus initial predicted peak, in MiB. After a 250 ms ramp adaptive admission holds remaining predicted growth plus 64 MiB per job. A missing sample restores the full reservation. Active workers can still exceed a prediction. No hard CPU or RAM limit is imposed.
 - `jobs run` counts registered commands. `busy ports avoided` counts preferred-port redirects. `max RSS deferred` is the high-water sum of predicted peaks waiting in the queue. Actual savings versus an alternate execution are unknowable from one run. Counters last for the daemon session.
 - Up to 256 profiles persist in `profiles.tsv`. Columns contain a learning-scope and argv hash, successful count, estimated peak bytes, CPU seconds and wall seconds. No source text or raw argv is stored. Disable color with `NO_COLOR=1`. Redirected output and `top --once` give a plain snapshot.
+
+
+## Updating a source installation
+
+`arbiter update --check` builds the public main branch in a temporary directory and compares the resulting bytes against the installed executable. A different compiler can produce a different build even at the same version. `arbiter update` performs the same check and atomically replaces the binary when it differs. A download or build failure leaves the installed executable intact.
+
+The target is the running executable in its original bin directory, including custom prefixes. There is no automatic background download. The current daemon can finish its jobs. Once it exits after idle, the next client starts the updated version. Close any open dashboard to allow idle shutdown. For a Git checkout, use `git pull --ff-only` and `make install`. For a Homebrew-managed copy, use `brew upgrade arbiter`.

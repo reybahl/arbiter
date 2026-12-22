@@ -1,7 +1,7 @@
 CC = cc
 CFLAGS = -Os -std=c11 -Wall -Wextra -Wpedantic -Werror
 PREFIX ?= $(HOME)/.local
-HEADERS = system.h hooks.h dashboard.h learning.h worktree.h
+HEADERS = system.h hooks.h dashboard.h learning.h worktree.h picker.h update.h
 
 arbiter: arbiter.c $(HEADERS)
 	$(CC) $(CFLAGS) -o $@ arbiter.c

@@ -83,7 +83,7 @@ class Installer(unittest.TestCase):
             os.execve("/bin/sh", ["sh", "-c", command, "sh", str(SCRIPT)], self.env)
         transcript = b""
         sent = 0
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + 12
         try:
             while True:
                 left = deadline - time.monotonic()
@@ -98,9 +98,8 @@ class Installer(unittest.TestCase):
                 if not chunk:
                     break
                 transcript += chunk
-                if transcript.count(b"q to cancel") > sent:
-                    self.assertLess(sent, len(answers), transcript)
-                    os.write(fd, (answers[sent] + "\n").encode())
+                if sent < len(answers) and b"esc cancel" in transcript:
+                    os.write(fd, answers[sent])
                     sent += 1
             _, status = os.waitpid(pid, 0)
             pid = None
@@ -108,7 +107,7 @@ class Installer(unittest.TestCase):
             self.assertEqual(sent, len(answers), transcript)
         finally:
             if pid:
-                os.kill(pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)
                 os.waitpid(pid, 0)
             os.close(fd)
         return transcript.decode()
@@ -116,20 +115,68 @@ class Installer(unittest.TestCase):
     def test_picker_in_pipeline(self):
         self.archive()
         self.stub("curl", 'while [ "$1" != -o ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
-        text = self.terminal('cat "$1" | sh', ["1,9", "1, 3"])
+        text = self.terminal('cat "$1" | sh', [b" \x1b[B\x1b[B \r"])
         for name in ("Claude Code", "Codex", "OpenCode"):
             self.assertIn(name, text)
+        self.assertIn("↑↓ move", text)
+        self.assertIn("\x1b[?25h", text)
         self.assertEqual([p.exists() for p in self.configs], [True, False, True])
         self.assertFalse((self.home / "wrong-tree").exists())
 
     def test_picker_cancel_skip_and_all(self):
-        self.terminal('sh "$1"', ["q"])
+        self.terminal('sh "$1"', [b"q"])
         self.assertFalse(self.exe.exists())
-        self.terminal('sh "$1"', [""])
+        self.terminal('sh "$1"', [b"\r"])
         self.assertTrue(self.exe.exists())
         self.assertFalse(any(p.exists() for p in self.configs))
-        self.terminal('sh "$1"', ["4"])
+        self.terminal('sh "$1"', [b"a\r"])
         self.assertTrue(all(p.exists() for p in self.configs))
+
+    def test_detected_and_escape(self):
+        self.stub("codex","exit 0")
+        text = self.terminal('sh "$1"', [b"\x1b"])
+        self.assertIn("Cancelled",text)
+        self.assertFalse(self.exe.exists())
+        text = self.terminal('sh "$1"', [b"\r"])
+        self.assertIn("detected",text)
+        self.assertEqual([p.exists() for p in self.configs],[False,True,False])
+        self.assertIn("already configured",self.terminal('sh "$1"',[b"q"]))
+
+    def test_update_preserves_state_and_recovers(self):
+        self.env["PREFIX"]=str(self.home/"custom prefix")
+        self.install("--hooks","codex")
+        binary=self.home/"custom prefix/bin/arbiter"
+        original=binary.read_bytes()
+        config=self.configs[1].read_bytes()
+        self.env["PREFIX"]=str(self.home/"unrelated")
+        profile=self.home/".local/run/profiles.tsv"
+        profile.parent.mkdir(parents=True,exist_ok=True)
+        profile.write_text("untouched")
+        def update(*args,success=True):
+            p=subprocess.run([binary,"update",*args],cwd=self.home,env=self.env,
+                             capture_output=True,text=True,timeout=30)
+            self.assertEqual(p.returncode==0,success,p.stderr)
+            self.assertFalse(list(self.home.glob("arbiter-update.*")))
+            return p.stdout
+        update(success=False)
+        self.assertEqual(binary.read_bytes(),original)
+        self.archive()
+        self.stub("curl", 'while [ "$1" != -o ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
+        self.assertIn("Already up to date",update())
+        with tarfile.open(self.home/"source.tgz","w:gz") as tar:
+            for f in (ROOT/"Makefile",*ROOT.glob("*.h")):
+                tar.add(f,arcname="new/"+f.name)
+            (self.home/"arbiter.c").write_text((ROOT/"arbiter.c").read_text().replace(
+                'puts("arbiter 0.', 'puts("arbiter 999.'))
+            tar.add(self.home/"arbiter.c",arcname="new/arbiter.c")
+        self.assertIn("available",update("--check"))
+        self.assertEqual(binary.read_bytes(),original)
+        self.assertIn("Updated",update())
+        self.assertIn("999.",subprocess.check_output([binary,"--version"],text=True))
+        self.assertEqual(self.configs[1].read_bytes(),config)
+        self.assertEqual(profile.read_text(),"untouched")
+        self.assertFalse((self.home/"unrelated").exists())
+        self.assertFalse((self.home/"wrong-tree").exists())
 
     def test_flags_skip_picker(self):
         self.terminal('sh "$1" --no-hooks', [])

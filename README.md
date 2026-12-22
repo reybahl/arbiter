@@ -18,7 +18,7 @@ Run this in a terminal and pick your agents.
 curl -fsSL https://raw.githubusercontent.com/reybahl/arbiter/refs/heads/main/install.sh | sh
 ```
 
-Choose **1** Claude Code, **2** Codex, **3** OpenCode, or **4** all three. Enter `1,3` for Claude Code and OpenCode together. Press Enter to install only the binary, or `q` to cancel. Existing hooks for unselected agents stay unchanged.
+Use **↑ / ↓** to move, **Space** to toggle an agent, **A** to select all or clear, and **Enter** to confirm. Detected agents start checked. Clear all for a binary-only install. **Esc** cancels. Unchecked agents keep their existing settings.
 
 Restart the selected agents. In Codex, review the hook with `/hooks`.
 
@@ -27,6 +27,15 @@ Restart the selected agents. In Codex, review the hook with `/hooks`.
 [Inspect the installer](install.sh) before running it. It fetches `main`, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`.
 
 From a checkout or extracted source ZIP, use `./install.sh` for the same picker and build that exact revision without a download. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Use `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
+
+## Update
+
+```sh
+arbiter update --check    # compare with the latest build without installing it
+arbiter update            # replace this installation in place
+```
+
+Both commands download and build a snapshot of `main` in a temporary directory. No clone is kept. Updating leaves your hooks and learned profiles alone. Run `arbiter hook install` to reopen the picker. If you installed before 0.3.0, run the installer above once to get the update command.
 
 ## Use it
 

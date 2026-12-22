@@ -415,19 +415,34 @@ static bool write_edit(const Edit *e) {
     }
     free(tmp); return ok;
 }
+#include "picker.h"
+
 static int hook_cli(int argc,char **argv) {
     if (argc<3 || argc>4) return 2;
     const char *action=argv[2];
     char exe[PATH_MAX];
     if (proc_pidpath(getpid(),exe,sizeof exe)<=0) DIE("executable");
+    if (!strcmp(action,"pick") && argc==4) {
+        char pathbuf[PATH_MAX];
+        int mask=pick_agents(realpath(argv[3],pathbuf) ? pathbuf : argv[3]);
+        if (mask==PICK_ERROR) return 1;
+        if (mask==PICK_CANCEL) puts("cancel");
+        else for (int i=0;i<3;i++) if (mask&(1<<i)) puts(agent_ids[i]);
+        return 0;
+    }
     if (!strcmp(action,"claude") || !strcmp(action,"codex") || !strcmp(action,"rewrite"))
         return hook_payload(action,exe);
     if (strcmp(action,"install") && strcmp(action,"uninstall") && strcmp(action,"status")) return 2;
     Edit edits[]={{.agent="claude"},{.agent="codex"},{.agent="opencode"}};
-    int rc=0, selected=0;
+    int rc=0, selected=0, mask=7;
+    if (argc==3 && !strcmp(action,"install") && isatty(0) && isatty(2)) {
+        mask=pick_agents(exe);
+        if (mask==PICK_ERROR) return 1;
+        if (mask<=0) return 0;
+    }
     for (int i=0;i<3;i++) {
         Edit *e=edits+i;
-        if (argc==4 && strcmp(argv[3],e->agent)) continue;
+        if (!(mask&(1<<i)) || (argc==4 && strcmp(argv[3],e->agent))) continue;
         selected++;
         if (!prepare_edit(e,action,exe)) {
             fprintf(stderr,"%s: invalid or conflicting config, left unchanged: %s\n",e->agent,e->file);

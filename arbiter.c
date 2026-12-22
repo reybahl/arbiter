@@ -630,16 +630,23 @@ static Key location(const char *s) {
     path(buf,sizeof buf,cwd,s);
     return hash(0,buf);
 }
+#include "update.h"
+
 static int usage(void) {
     fprintf(stderr,"arbiter run [--policy=fixed:2|fixed:3|adaptive] [--port=N] [--class=heavy|medium|light] [--agent=ID] [--lock=PATH] [--coalesce=KEY] [--preempt] -- CMD ...\n"
-                   "arbiter top [--once] | shims install [tools...] | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode]\narbiter explain -- CMD ...\n");
+                   "arbiter top [--once] | update [--check] | shims install [tools...] | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode]\narbiter explain -- CMD ...\n");
     return 2;
 }
 int main(int argc, char **argv) {
     bool wrapped = shim(base(argv[0]));
-    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.2.1"); return 0; }
+    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.3.0"); return 0; }
     if (!wrapped && argc==2 && (!strcmp(argv[1],"--help") || !strcmp(argv[1],"-h"))) {
         usage(); return 0;
+    }
+    if (!wrapped && argc>1 && !strcmp(argv[1],"update")) {
+        if (argc==2) return update_binary(false);
+        if (argc==3 && !strcmp(argv[2],"--check")) return update_binary(true);
+        return usage();
     }
     if (wrapped) unshim(argv);
     if (!wrapped && argc>1 && !strcmp(argv[1],"hook")) {

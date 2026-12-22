@@ -52,22 +52,6 @@ selection() (
     printf '%s' "$chosen"
 )
 
-pick_hooks() {
-    printf '\n  arbiter  /  Agent hooks\n\n'
-    printf '%s\n' '  1  Claude Code' '  2  Codex' '  3  OpenCode' '' \
-        '  4  All three' '  0  Binary only (default)' ''
-    while :; do
-        printf 'Choose one or more (e.g. 1,3), Enter to skip, or q to cancel: '
-        IFS= read -r answer || exit 1
-        case "$answer" in
-            q|Q) printf 'Cancelled.\n'; exit 0 ;;
-            '') hooks=; return ;;
-        esac
-        if hooks=$(selection "$answer"); then return; fi
-        printf 'Choose 1, 2 or 3 in any combination, or 4 or 0 alone.\n'
-    done
-}
-
 main() {
     hooks=
     case ${1:-} in
@@ -91,12 +75,6 @@ main() {
     bin="$prefix/bin/arbiter"
     [ ! -d "$bin" ] && [ ! -L "$bin" ] || fail "Refusing to replace a directory or symlink at $bin."
 
-    # stdin can contain the script itself (curl | sh). Read the controlling
-    # terminal only when running interactively, never an agent's input pipe.
-    if [ "$#" -eq 0 ] && [ -t 1 ] && ( : </dev/tty ) 2>/dev/null; then
-        pick_hooks </dev/tty >/dev/tty
-    fi
-
     unset CDPATH MAKEFLAGS MFLAGS MAKEFILES GNUMAKEFLAGS
     work=$(mktemp -d "${TMPDIR:-/tmp}/arbiter-install.XXXXXXXX")
     trap 'rm -r "$work"' EXIT
@@ -116,13 +94,19 @@ main() {
 
     make -s -C "$work/src" arbiter </dev/null
     version=$("$work/src/arbiter" --version)
+    # stdin may still contain the installer. The compiled picker talks to
+    # the controlling terminal, returning only selected agent names on stdout.
+    if [ "$#" -eq 0 ] && [ -t 1 ] && ( : </dev/tty ) 2>/dev/null; then
+        hooks=$("$work/src/arbiter" hook pick "$bin" </dev/tty 2>/dev/tty)
+        [ "$hooks" != cancel ] || return 0
+    fi
     mkdir -p "$prefix/bin"
     install -S -m 755 "$work/src/arbiter" "$bin"
     printf 'Installed %s at %s\n' "$version" "$bin"
 
     if [ -n "$hooks" ]; then
         if [ "$hooks" = all ]; then
-            "$bin" hook install
+            "$bin" hook install </dev/null
         else
             # Preflight all selections before applying any of them.
             for agent in $hooks; do "$bin" hook status "$agent" >/dev/null; done
