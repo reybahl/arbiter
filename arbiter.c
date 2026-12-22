@@ -119,7 +119,12 @@ static void cost(Job *j) {
     Profile *p = profile(j->req.profile, false);
     j->cold = !p || p->wall <= .01 || p->rss <= 0;
     if (j->cold) {
-        j->predicted = (w == 4 ? 2048 : w == 2 ? 512 : 192) * MIB;
+        // A promoted command can carry its first sample before the daemon
+        // has an admission profile for this directory and argv.
+        if (j->req.rss>=128*MIB) {
+            j->predicted=j->req.rss;
+            j->cold=false;
+        } else j->predicted = (w == 4 ? 2048 : w == 2 ? 512 : 192) * MIB;
     } else {
         double ratio = p->cpu / p->wall;
         w = ratio > host.cores ? host.cores : (int)(ratio + .8);
@@ -512,6 +517,11 @@ static Reply receive(int fd) {
 static volatile sig_atomic_t target;
 static void forward(int sig) { if (target) kill(target, sig); }
 static double secs(struct timeval tv) { return tv.tv_sec + tv.tv_usec*1e-6; }
+static const char *base(const char *p) {
+    const char *q = strrchr(p, '/'); return q ? q+1 : p;
+}
+#include "learning.h"
+
 static int run(Request r, char **cmd, bool automatic) {
     int fd = connect_daemon();
     send_request(fd, r);
@@ -543,30 +553,31 @@ static int run(Request r, char **cmd, bool automatic) {
     receive(fd);
     if (write(gate[1], "!", 1) != 1) DIE("gate");
     close(gate[1]);
-    int status;
-    struct rusage u;
-    while (wait4(p, &status, 0, &u) < 0) if (errno != EINTR) DIE("wait4");
-    target = 0;
-    int code = WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
-    send_request(fd, (Request){.op=DONE, .status=code, .wall=now()-t,
-                               .cpu=secs(u.ru_utime)+secs(u.ru_stime), .rss=u.ru_maxrss});
-    close(fd); return code;
-}
-static const char *base(const char *p) {
-    const char *q = strrchr(p, '/'); return q ? q+1 : p;
+    Request done=collect(p,t);
+    send_request(fd,done);
+    close(fd);
+    if (automatic && (!done.status || expensive(done.rss,done.cpu)))
+        history(r.profile,&done);
+    return done.status;
 }
 #include "hooks.h"
 static const char *names[] = {"cargo","tsc","pytest","next","npm","pnpm","bun",NULL};
 static bool shim(const char *name) {
-    for (int i = 0; names[i]; i++) if (!strcmp(name,names[i])) return true;
-    return false;
+    if (!strcmp(name,"arbiter")) return false;
+    char bin[PATH_MAX];
+    return proc_pidpath(getpid(),bin,sizeof bin)>0 && strcmp(base(bin),name)!=0;
 }
-static void install(void) {
+static void install(char **tools) {
     char dir[PATH_MAX], file[PATH_MAX], bin[PATH_MAX];
     if (proc_pidpath(getpid(), bin, sizeof bin) <= 0) DIE("executable");
     path(dir,sizeof dir,root,"shims"); directory(dir);
-    for (int i = 0; names[i]; i++) {
-        path(file,sizeof file,dir,names[i]);
+    for (int i = 0; tools ? tools[i]!=NULL : names[i]!=NULL; i++) {
+        const char *tool=tools ? tools[i] : names[i];
+        if (!*tool || strchr(tool,'/') || !strcmp(tool,".") || !strcmp(tool,"..") ||
+            !strcmp(tool,"arbiter") || tool[0]=='-') {
+            fprintf(stderr,"expected an executable name, got %s\n",tool); exit(2);
+        }
+        path(file,sizeof file,dir,tool);
         if (symlink(bin,file)) {
             char dest[PATH_MAX];
             ssize_t n = readlink(file, dest, sizeof dest);
@@ -594,9 +605,9 @@ static void unshim(char **args) {
     }
     setenv("PATH",out,1); args[0] = (char *)base(args[0]);
     free(out); free(paths);
-    bool skip=!target_command(args[0],args[1]);
+    bool skip=false;
     for (int i=1;args[i];i++) if (interactive_flag(args[i])) skip=true;
-    if (skip || getenv("ARBITER_BYPASS") || getenv("ARBITER_ACTIVE")) {
+    if (skip || bypass()) {
         execvp(args[0],args); DIE(args[0]);
     }
 }
@@ -620,12 +631,12 @@ static Key location(const char *s) {
 }
 static int usage(void) {
     fprintf(stderr,"arbiter run [--policy=fixed:2|fixed:3|adaptive] [--port=N] [--class=heavy|medium|light] [--agent=ID] [--lock=PATH] [--coalesce=KEY] [--preempt] -- CMD ...\n"
-                   "arbiter top [--once] | shims install | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode]\n");
+                   "arbiter top [--once] | shims install [tools...] | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode]\narbiter explain -- CMD ...\n");
     return 2;
 }
 int main(int argc, char **argv) {
     bool wrapped = shim(base(argv[0]));
-    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.1.0"); return 0; }
+    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.2.0"); return 0; }
     if (!wrapped && argc==2 && (!strcmp(argv[1],"--help") || !strcmp(argv[1],"-h"))) {
         usage(); return 0;
     }
@@ -640,9 +651,10 @@ int main(int argc, char **argv) {
     }
     init();
     if (!wrapped && argc < 2) return usage();
-    if (!wrapped && strcmp(argv[1],"run")) {
+    bool explain=!wrapped && !strcmp(argv[1],"explain");
+    if (!wrapped && !explain && strcmp(argv[1],"run")) {
         if (global_policy) return usage();
-        if (!strcmp(argv[1],"shims") && argc == 3 && !strcmp(argv[2],"install")) { install(); return 0; }
+        if (!strcmp(argv[1],"shims") && argc >= 3 && !strcmp(argv[2],"install")) { install(argc>3 ? argv+3 : NULL); return 0; }
         int op = !strcmp(argv[1],"top") ? TOP : !strcmp(argv[1],"ping") ? PING :
                  !strcmp(argv[1],"profiles") ? STATS : 0;
         if (!op || argc>3 || (op==TOP && argc==3 && strcmp(argv[2],"--once"))) return usage();
@@ -698,29 +710,38 @@ int main(int argc, char **argv) {
     }
     char **cmd = argv+i;
     const char *tool = base(cmd[0]);
-    if (automatic) {
-        bool skip=getenv("ARBITER_BYPASS") || getenv("ARBITER_ACTIVE") || !target_command(tool,cmd[1]);
-        for (int k=1;cmd[k];k++) if (interactive_flag(cmd[k])) skip=true;
-        if (skip) { execvp(cmd[0],cmd); DIE(cmd[0]); }
+    Key cwd=location(".");
+    r.agent=agent ? hash(0,agent) : cwd;
+    r.profile=command_key(cwd,cmd);
+    if (!lock) lock=cache_path(cmd);
+    if (lock) r.lock=location(lock);
+    if (automatic || explain) {
+        History h=history(r.profile,NULL);
+        bool skip=bypass() || excluded(cmd);
+        bool forced=lock || merge || r.preferred || r.preempt || r.weight;
+        int action=skip ? DIRECT : forced ? MANAGE : disposition(h,time(NULL));
+        if (explain) {
+            const char *reason=skip ? "bypass or shell safety" : forced ? "lock or explicit option" :
+                action==SAMPLE ? "new or due for resampling" :
+                action==DIRECT ? "below thresholds" :
+                h.cool ? "waiting for three light runs" : "measured resource use";
+            printf("%s (%s)",action==SAMPLE?"observe":action==DIRECT?"pass":"manage",reason);
+            if (h.key) printf("  peak %.1f MiB  CPU %.3f s",(double)h.rss/MIB,h.cpu);
+            puts("  [128 MiB or 0.5 CPU s]");
+            return 0;
+        }
+        if (action==DIRECT) { execvp(cmd[0],cmd); DIE(cmd[0]); }
+        if (action==SAMPLE) return measure(r.profile,cmd);
+        if (!forced) r.rss=h.rss;
+        if (!r.weight && h.rss>=512*MIB) r.weight=4;
     }
-    bool cargo = !strcmp(tool,"cargo");
-    if (!r.weight) r.weight = cargo || !strcmp(tool,"next") ? 4 : !strcmp(tool,"pytest") ? 1 : 2;
-    if (!lock && cargo) lock = getenv("CARGO_TARGET_DIR") ? getenv("CARGO_TARGET_DIR") : "target";
-    if (!lock && (!strcmp(tool,"npm") || !strcmp(tool,"pnpm") || !strcmp(tool,"bun")))
-        for (int k=1; cmd[k]; k++)
-            if (!strcmp(cmd[k],"install") || !strcmp(cmd[k],"ci") || !strcmp(cmd[k],"i") ||
-                !strcmp(cmd[k],"add")) lock = "node_modules";
-    if (lock) r.lock = location(lock);
-    Key cwd = location(".");
-    r.agent = agent ? hash(0,agent) : cwd;
-    r.profile = cwd;
-    for (int k=0; cmd[k]; k++) r.profile = hash(r.profile,cmd[k]);
+    if (!r.weight) r.weight = automatic ? 2 :
+        (!strcmp(tool,"cargo") || !strcmp(tool,"next") ? 4 : !strcmp(tool,"pytest") ? 1 : 2);
     if (merge) {
         r.merge = hash(r.profile,merge);
         r.merge ^= r.lock;
     }
-    if (cmd[1] && (!strcmp(tool,"cargo") || !strcmp(tool,"next") || !strcmp(tool,"npm") ||
-                   !strcmp(tool,"pnpm") || !strcmp(tool,"bun")) && target_command(tool,cmd[1]))
+    if (cache_path(cmd))
         snprintf(r.name,sizeof r.name,"%s %s",tool,cmd[1]);
     else snprintf(r.name,sizeof r.name,"%s",tool);
     for (char *s = r.name; *s; s++) if ((unsigned char)*s < 32) *s='?';

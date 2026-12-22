@@ -25,15 +25,6 @@ static char *quoted(const char *s, char quote) {
     *p++=quote; *p=0;
     return out;
 }
-static bool target_command(const char *tool, const char *verb) {
-    if (!strcmp(tool,"tsc") || !strcmp(tool,"pytest")) return true;
-    if (!verb) return false;
-    if (!strcmp(tool,"cargo"))
-        return !strcmp(verb,"build") || !strcmp(verb,"test") || !strcmp(verb,"check");
-    if (!strcmp(tool,"next")) return !strcmp(verb,"build");
-    return (!strcmp(tool,"npm") || !strcmp(tool,"pnpm") || !strcmp(tool,"bun")) &&
-           !strcmp(verb,"install");
-}
 static bool interactive_flag(const char *arg) {
     const char *flags[]={"-w","--watch","--watchAll","-i","--interactive","--pdb",
                          "--trace","--help","-h","--version","-V","--init",NULL};
@@ -43,34 +34,81 @@ static bool interactive_flag(const char *arg) {
     }
     return false;
 }
-// Only literal, single simple commands. Keep the original shell text intact.
+// A hook cannot exec a shell-only function, alias or builtin. If we cannot
+// find an external executable, leave resolution entirely to the user's shell.
+static bool external_command(const char *name) {
+    if (strchr(name,'/')) return access(name,X_OK)==0;
+    const char *paths=getenv("PATH");
+    if (!paths) return false;
+    const char *part=paths;
+    for (;;) {
+        size_t len=strcspn(part,":");
+        char file[PATH_MAX];
+        if (len<sizeof file && snprintf(file,sizeof file,"%.*s/%s",
+            len ? (int)len : 1,len ? part : ".",name)<(int)sizeof file && !access(file,X_OK))
+            return true;
+        if (!part[len]) return false;
+        part+=len+1;
+    }
+}
+// Protect interactive programs and shell builtins with external namesakes.
+// These exclusions never decide what is expensive.
+static bool excluded(char **cmd) {
+    static const char *const shell[]={
+        "arbiter","sh","bash","dash","zsh","fish","ksh","csh","tcsh","nu",
+        "sudo","su","ssh","login","env","xargs","exec","command","builtin",
+        "alias","unalias","cd","pwd","set","unset","source",".",":","export",
+        "eval","exit","jobs","wait","fg","bg","kill","type","which","umask",
+        "read","trap","echo","printf","time","ulimit","test","true","false",
+        "vi","vim","nvim","less","more","nano","top","htop","tmux","screen",
+        "claude","codex","opencode",NULL
+    };
+    const char *tool=base(cmd[0]);
+    for (int i=0;shell[i];i++) if (!strcmp(tool,shell[i])) return true;
+    // Interactive and long-lived subcommands must not hold a slot indefinitely.
+    if (cmd[1] && (!strcmp(cmd[1],"dev") || !strcmp(cmd[1],"login") ||
+        !strcmp(cmd[1],"repl") || !strcmp(cmd[1],"shell") || !strcmp(cmd[1],"watch")))
+        return true;
+    if (!cmd[1] && (!strncmp(tool,"python",6) || !strcmp(tool,"node") ||
+        !strcmp(tool,"ruby") || !strcmp(tool,"irb") || !strcmp(tool,"sqlite3"))) return true;
+    for (int i=1;cmd[i];i++) if (interactive_flag(cmd[i])) return true;
+    return false;
+}
+// Tokenize only to look up history. The shell receives the original text.
+// Ambiguous syntax, including substitutions, is never interpreted here.
 static bool simple_command(const char *s) {
-    if (getenv("ARBITER_ACTIVE") || getenv("ARBITER_BYPASS")) return false;
-    char words[2][24]={{0}};
+    if (bypass() || strlen(s)>8192) return false;
+    char storage[8193],*p=storage,*args[129];
     int n=0;
     while (*s) {
         while (*s==' ') s++;
         if (!*s) break;
-        const char *begin=s;
+        if (n==128) return false;
+        args[n++]=p;
         char q=0;
         while (*s && (q || *s!=' ')) {
             char c=*s++;
-            if ((unsigned char)c<32 || c=='\\' || c=='`' || c=='$') return false;
-            if (q) { if (c==q) q=0; continue; }
+            if ((unsigned char)c<32 || c=='\\' || c==96 || c=='$') return false;
+            if (q) {
+                if (c==q) q=0;
+                else *p++=c;
+                continue;
+            }
             if (c=='\'' || c=='"') { q=c; continue; }
-            if (strchr(";&|<>(){}#!",c)) return false;
+            if (strchr(";&|<>(){}#!*?[]~",c)) return false;
+            *p++=c;
         }
         if (q) return false;
-        size_t len=(size_t)(s-begin);
-        if (len<sizeof words[0]) {
-            char arg[24]={0};
-            memcpy(arg,begin,len);
-            if (interactive_flag(arg)) return false;
-            if (n<2) memcpy(words[n],arg,len);
-        }
-        n++;
+        *p++=0;
     }
-    return target_command(words[0],words[1]);
+    args[n]=NULL;
+    if (!n || !args[0][0] || args[0][0]=='-' || strchr(args[0],'=') ||
+        excluded(args) || !external_command(args[0])) return false;
+    if (cache_path(args)) return true;
+    char cwd[PATH_MAX];
+    if (!realpath(".",cwd)) return false;
+    History h=history(command_key(hash(0,cwd),args),NULL);
+    return disposition(h,time(NULL))!=DIRECT;
 }
 
 // A bounded JSON reader. Keep original spans so even fields we don't know
