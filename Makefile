@@ -1,7 +1,7 @@
 CC = cc
 CFLAGS = -Os -std=c11 -Wall -Wextra -Wpedantic -Werror
 PREFIX ?= $(HOME)/.local
-HEADERS = system.h hooks.h dashboard.h learning.h
+HEADERS = system.h hooks.h dashboard.h learning.h worktree.h
 
 arbiter: arbiter.c $(HEADERS)
 	$(CC) $(CFLAGS) -o $@ arbiter.c
@@ -16,6 +16,7 @@ test: arbiter
 	python3 tests/test.py
 	python3 tests/test_benchmark_metadata.py
 	python3 tests/release.py
+	python3 tests/worktrees.py
 
 sanitize:
 	CC="$(CC)" sh tests/sanitize.sh

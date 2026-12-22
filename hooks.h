@@ -107,7 +107,7 @@ static bool simple_command(const char *s) {
     if (cache_path(args)) return true;
     char cwd[PATH_MAX];
     if (!realpath(".",cwd)) return false;
-    History h=history(command_key(hash(0,cwd),args),NULL);
+    History h=history(command_key(learning_scope(cwd,NULL),args),NULL);
     return disposition(h,time(NULL))!=DIRECT;
 }
 

@@ -520,6 +520,7 @@ static double secs(struct timeval tv) { return tv.tv_sec + tv.tv_usec*1e-6; }
 static const char *base(const char *p) {
     const char *q = strrchr(p, '/'); return q ? q+1 : p;
 }
+#include "worktree.h"
 #include "learning.h"
 
 static int run(Request r, char **cmd, bool automatic) {
@@ -636,7 +637,7 @@ static int usage(void) {
 }
 int main(int argc, char **argv) {
     bool wrapped = shim(base(argv[0]));
-    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.2.0"); return 0; }
+    if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.2.1"); return 0; }
     if (!wrapped && argc==2 && (!strcmp(argv[1],"--help") || !strcmp(argv[1],"-h"))) {
         usage(); return 0;
     }
@@ -710,9 +711,12 @@ int main(int argc, char **argv) {
     }
     char **cmd = argv+i;
     const char *tool = base(cmd[0]);
-    Key cwd=location(".");
+    char physical[PATH_MAX];
+    if (!realpath(".",physical)) DIE("cwd");
+    bool repo;
+    Key cwd=hash(0,physical);
     r.agent=agent ? hash(0,agent) : cwd;
-    r.profile=command_key(cwd,cmd);
+    r.profile=command_key(learning_scope(physical,&repo),cmd);
     if (!lock) lock=cache_path(cmd);
     if (lock) r.lock=location(lock);
     if (automatic || explain) {
@@ -727,8 +731,29 @@ int main(int argc, char **argv) {
                 h.cool ? "waiting for three light runs" : "measured resource use";
             printf("%s (%s)",action==SAMPLE?"observe":action==DIRECT?"pass":"manage",reason);
             if (h.key) printf("  peak %.1f MiB  CPU %.3f s",(double)h.rss/MIB,h.cpu);
-            puts("  [128 MiB or 0.5 CPU s]");
+            printf("  [128 MiB or 0.5 CPU s]  scope=%s\n",repo?"repository":"directory");
             return 0;
+        }
+        if (repo && action==SAMPLE) {
+            int fd=claim_sample(r.profile);
+            // Another worktree can finish its measurement between our first
+            // read and acquiring the lock. Recheck before running anything.
+            h=history(r.profile,NULL);
+            action=disposition(h,time(NULL));
+            if (fd==PARENT_SAMPLING) action=DIRECT;
+            else if (fd>=0) {
+                if (action==SAMPLE) {
+                    int status=measure(r.profile,cmd);
+                    close(fd);
+                    return status;
+                }
+                close(fd);
+            } else if (action==SAMPLE) {
+                // No usable result in time. Queue conservatively rather than
+                // letting every sibling run an unmeasured job simultaneously.
+                action=MANAGE;
+                r.weight=4;
+            }
         }
         if (action==DIRECT) { execvp(cmd[0],cmd); DIE(cmd[0]); }
         if (action==SAMPLE) return measure(r.profile,cmd);
@@ -738,7 +763,7 @@ int main(int argc, char **argv) {
     if (!r.weight) r.weight = automatic ? 2 :
         (!strcmp(tool,"cargo") || !strcmp(tool,"next") ? 4 : !strcmp(tool,"pytest") ? 1 : 2);
     if (merge) {
-        r.merge = hash(r.profile,merge);
+        r.merge = hash(command_key(cwd,cmd),merge);
         r.merge ^= r.lock;
     }
     if (cache_path(cmd))
