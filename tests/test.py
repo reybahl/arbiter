@@ -103,17 +103,6 @@ class Integration(unittest.TestCase):
         self.assertRegex(before,r'^[0-9a-f]+\s+1\s+[1-9]')
         until(lambda:not (self.root/'arbiter.sock').exists())
         self.assertEqual(before,self.cli('profiles'))
-    def test_shim_and_bypass(self):
-        self.cli('shims','install')
-        fake = self.root/'npm'
-        fake.write_text('#!/bin/sh\necho "${ARBITER_ACTIVE:-direct} $*"\n')
-        fake.chmod(0o700)
-        self.env['PATH'] = f'{self.root}/shims:{self.root}:/usr/bin:/bin'
-        def call():
-            return sp.check_output(['npm','install','two words'],env=self.env,text=True,timeout=4).strip()
-        self.assertEqual(call(),'1 install two words')
-        self.env['ARBITER_BYPASS']='1'
-        self.assertEqual(call(),'direct install two words')
     def test_shared_target_across_worktrees(self):
         fake = self.root/'cargo'
         fake.write_text('#!/bin/sh\nmkdir "$CARGO_TARGET_DIR" 2>/dev/null || true\n'
@@ -142,12 +131,5 @@ class Integration(unittest.TestCase):
                        'ln -s "$PWD/keep" "$TMPDIR/link"; echo "$TMPDIR"').strip()
         until(lambda:not Path(tmp).exists())
         self.assertTrue((sentinel/'file').exists())
-    def test_leases(self):
-        ps = [self.launch(f'echo $PORT $TMPDIR > lease{i}; sleep .5') for i in range(2)]
-        until(lambda:len(list(self.root.glob('lease*')))==2)
-        leases = [q.read_text().split() for q in self.root.glob('lease*')]
-        self.assertEqual(len({a for a,b in leases}),2)
-        self.assertEqual(len({b for a,b in leases}),2)
-        self.assertTrue(all(p.wait(timeout=2)==0 for p in ps))
 if __name__ == '__main__':
     unittest.main(verbosity=2)

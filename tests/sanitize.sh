@@ -17,7 +17,6 @@ except subprocess.TimeoutExpired:
     sys.exit("Sanitizer runtime stalled at startup. Try make sanitize CC=/opt/homebrew/opt/llvm/bin/clang")
 PYTEST
 python3 tests/test.py || status=1
-python3 tests/test_benchmark_metadata.py || status=1
 python3 tests/release.py || status=1
 python3 tests/worktrees.py || status=1
 # Let short-lived test daemons exit before inspecting their sanitizer output.

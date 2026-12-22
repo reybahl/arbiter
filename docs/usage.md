@@ -86,6 +86,6 @@ A gate keeps the command from executing before PID registration. The wrapper own
 ## What top measures
 
 - RAM availability estimates free pages plus 75% of the smaller of file-backed and inactive pages. The bars show estimated unavailable RAM and allocated swap usage. The pressure label comes from macOS. Swap-out rate uses logical pages.
-- RSS/peak is live process-tree RSS versus initial predicted peak, in MiB. After a 250 ms ramp adaptive admission holds remaining predicted growth plus 64 MiB per job. See the [accounting details](../bench/v2/README.md). Active workers can still exceed a prediction. No hard CPU or RAM limit is imposed.
+- RSS/peak is live process-tree RSS versus initial predicted peak, in MiB. After a 250 ms ramp adaptive admission holds remaining predicted growth plus 64 MiB per job. A missing sample restores the full reservation. Active workers can still exceed a prediction. No hard CPU or RAM limit is imposed.
 - `jobs run` counts registered commands. `busy ports avoided` counts preferred-port redirects. `max RSS deferred` is the high-water sum of predicted peaks waiting in the queue. Actual savings versus an alternate execution are unknowable from one run. Counters last for the daemon session.
 - Up to 256 profiles persist in `profiles.tsv`. Columns contain a learning-scope and argv hash, successful count, estimated peak bytes, CPU seconds and wall seconds. No source text or raw argv is stored. Disable color with `NO_COLOR=1`. Redirected output and `top --once` give a plain snapshot.

@@ -6,8 +6,7 @@ from pathlib import Path
 import sys
 
 HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE.parent))
-from report import quantile, pair, fmt
+from common import quantile, pair, fmt
 
 MODES=['unscheduled','fixed:2','adaptive']
 NAMES=['Unscheduled','fixed:2','adaptive']

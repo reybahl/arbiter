@@ -183,6 +183,12 @@ class Release(unittest.TestCase):
             self.assertEqual(sp.check_output(cmd.split(),env=self.env,text=True).strip(),'direct')
         for cmd in ['cargo test','npm install','pnpm install','bun install']:
             self.assertEqual(sp.check_output(cmd.split(),env=self.env,text=True).strip(),'1')
+        fake=self.home/'npm'
+        fake.write_text('#!/bin/sh\nprintf "%s|%s|%s" "${ARBITER_ACTIVE:-direct}" "$#" "$2"\n')
+        args=['npm','install','two words']
+        self.assertEqual(sp.check_output(args,env=self.env,text=True),'1|2|two words')
+        self.env['ARBITER_BYPASS']='1'
+        self.assertEqual(sp.check_output(args,env=self.env,text=True),'direct|2|two words')
 
     def test_cheap_pass_and_expiry(self):
         cmd='git --exec-path'

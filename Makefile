@@ -14,7 +14,6 @@ test: arbiter
 	$(CC) $(CFLAGS) -o tests/policy tests/policy.c
 	./tests/policy
 	python3 tests/test.py
-	python3 tests/test_benchmark_metadata.py
 	python3 tests/release.py
 	python3 tests/worktrees.py
 	python3 tests/installer.py
@@ -28,22 +27,10 @@ bench/meter: bench/meter.c system.h
 bench: arbiter bench/meter
 	python3 bench/real/run.py
 
-bench-small: arbiter bench/meter
-	python3 bench/run.py
-
-bench/heavy/roundtrip: bench/heavy/roundtrip.c system.h
-	$(CC) $(CFLAGS) -o $@ $< -lz -pthread
-
-heavy: arbiter bench/meter bench/heavy/roundtrip
-	python3 bench/heavy/run.py
-
-delta: arbiter bench/meter bench/heavy/roundtrip
-	python3 bench/v2/run_delta.py
-
 clean:
-	rm -f arbiter bench/meter tests/policy bench/heavy/roundtrip
+	rm -f arbiter bench/meter tests/policy
 
-.PHONY: install test sanitize bench bench-small heavy delta clean
+.PHONY: install test sanitize bench clean
 
 .PHONY: test-codex
 test-codex:

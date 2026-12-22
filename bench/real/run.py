@@ -1,5 +1,6 @@
 """Pinned upstream repositories, isolated clean builds, no timed downloads."""
 import argparse
+from contextlib import ExitStack
 import csv
 import hashlib
 import json
@@ -7,6 +8,7 @@ import os
 from pathlib import Path
 import platform
 import random
+import select
 import shutil
 import signal
 import subprocess as sp
@@ -16,9 +18,7 @@ import tempfile
 import time
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-from heavy.run import snapshot, command, GIB, PAGE, BINARY
-from report import quantile
+from common import snapshot, command, GIB, PAGE, BINARY, quantile
 
 SOURCES = {
     'cargo': ('https://static.crates.io/crates/regex/regex-1.13.2.crate',
@@ -72,19 +72,29 @@ def batch(out,rt,dirs,env,n,policy,tag):
     since=None
     trace=out/(tag+'.csv')
     tasks={}
-    with trace.open('w') as f, sp.Popen([HERE.parent/'meter'],stdin=sp.PIPE,stdout=sp.PIPE,text=True) as meter:
-        header=meter.stdout.readline()
-        f.write(header)
-        keys=header.strip().split(',')
-        def read():
-            line=meter.stdout.readline()
-            if not line: raise RuntimeError('meter stopped')
-            f.write(line)
-            return dict(zip(keys,map(float,line.split(','))))
-        first=read()
-        start=time.monotonic()
+    with ExitStack() as outputs, trace.open('w') as f, sp.Popen(
+            [HERE.parent/'meter'],stdin=sp.PIPE,stdout=sp.PIPE,bufsize=0) as meter:
+        buffered=b''
+        def line():
+            nonlocal buffered
+            deadline=time.monotonic()+1
+            while b'\n' not in buffered:
+                if not select.select([meter.stdout],[],[],max(0,deadline-time.monotonic()))[0]:
+                    raise RuntimeError('meter stalled')
+                chunk=os.read(meter.stdout.fileno(),4096)
+                if not chunk: raise RuntimeError('meter stopped')
+                buffered+=chunk
+            raw,buffered=buffered.split(b'\n',1)
+            text=raw.decode()+'\n'
+            f.write(text)
+            return text
         ticks=0
         try:
+            keys=line().strip().split(',')
+            def read():
+                return dict(zip(keys,map(float,line().split(','))))
+            first=read()
+            start=time.monotonic()
             for wave in [TASKS[:n],['http']*n]:
                 release=time.monotonic()
                 for i,kind in enumerate(wave):
@@ -93,16 +103,18 @@ def batch(out,rt,dirs,env,n,policy,tag):
                     if managed:
                         cmd=[BINARY,'run','--policy='+policy,'--agent='+str(i),'--class='+weight]+(
                              ['--port=3000'] if kind=='http' else [])+['--']+cmd
-                    p=sp.Popen(cmd,cwd=dirs[i],env=env,stdin=sp.DEVNULL,stdout=sp.PIPE,
-                               stderr=sp.STDOUT,text=True,start_new_session=True)
-                    tasks[i]=(p,kind)
+                    output=outputs.enter_context(tempfile.TemporaryFile(mode='w+t'))
+                    p=sp.Popen(cmd,cwd=dirs[i],env=env,stdin=sp.DEVNULL,stdout=output,
+                               stderr=sp.STDOUT,start_new_session=True)
+                    tasks[i]=(p,kind,output)
                 while tasks:
                     row=read()
                     ticks+=1
                     now=time.monotonic()
-                    for i,(p,kind) in list(tasks.items()):
+                    for i,(p,kind,output) in list(tasks.items()):
                         if p.poll() is None: continue
-                        raw=p.communicate()[0]
+                        output.seek(0)
+                        raw=output.read()
                         del tasks[i]
                         j=dict(agent=i,kind=kind,latency=now-release,rc=p.returncode)
                         jobs.append(j)
@@ -128,14 +140,20 @@ def batch(out,rt,dirs,env,n,policy,tag):
                 if stop: break
             wall=time.monotonic()-start
         finally:
-            for p,_ in tasks.values():
+            for p,_,_ in tasks.values():
                 if p.poll() is None:
                     if managed: p.kill()  # EOF causes daemon to kill the job group
                     else: os.killpg(p.pid,signal.SIGKILL)
-            for p,_ in tasks.values(): p.communicate(timeout=5)
+            for p,_,_ in tasks.values(): p.wait(timeout=5)
             meter.stdin.close()
-            f.write(meter.stdout.read())
-            if meter.wait(): raise RuntimeError('meter failed')
+            meter.stdin=None
+            try:
+                tail,_=meter.communicate(timeout=2)
+            except sp.TimeoutExpired:
+                meter.kill()
+                tail,_=meter.communicate(timeout=2)
+            f.write((buffered+tail).decode())
+            if meter.returncode and sys.exc_info()[0] is None: raise RuntimeError('meter failed')
     if tag=='training' and not stop:
         seed=command(BINARY,'profiles',env=env)
         assert len(seed.splitlines())==2*n

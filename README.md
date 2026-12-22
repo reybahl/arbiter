@@ -59,7 +59,7 @@ Automatic selection chooses which commands to schedule. Set `ARBITER_POLICY` to 
 | Policy | Good fit | Trade-off |
 |---|---|---|
 | `fixed:2` | Keeping the foreground responsive | Short checks can wait behind two builds. |
-| `fixed:3` | More build throughput on a machine with headroom | Higher peak memory. Tested in the [earlier pressure study](bench/v2/results/SUMMARY.md). |
+| `fixed:3` | More build throughput on a machine with headroom | Higher peak memory; not measured in the current benchmark. |
 | `adaptive` · default | Short checks alongside larger builds | Uses live RSS, prior peaks and OS pressure. Conservative estimates can leave cores idle. |
 
 ## What won on this Mac?
@@ -72,7 +72,7 @@ This benchmark used explicit scheduling, without the automatic observation step.
 | `fixed:2` | 12.60 s | 7.04 s | **6.01 ms** | 1.43 GiB | 0 |
 | `adaptive` | 13.62 s | **1.30 s** | 9.52 ms | **1.34 GiB** | 0 |
 
-Unscheduled execution finished fastest. The foreground probe measures process-launch latency. Both scheduled modes use identical port leases. The real repository mix produced little swap activity. See the [separate heavy stress test](bench/heavy/results/SUMMARY.md) for critical-pressure cancellations.
+Unscheduled execution finished fastest. The foreground probe measures process-launch latency. Both scheduled modes use identical port leases. This repository mix produced little swap activity and does not establish protection against swap thrashing.
 
 ## Reproduce
 

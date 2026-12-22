@@ -1,13 +1,8 @@
 /arbiter
 /bench/meter
-/bench/work-*/
 __pycache__/
 .DS_Store
 /tests/policy
-/bench/results-*/
-/bench/heavy/roundtrip
-/bench/heavy/results-*/
-/bench/v2/results-*/
 
 # local delivery archives
 /arbiter-*.zip
