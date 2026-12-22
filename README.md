@@ -12,17 +12,17 @@ At eight workspaces, adaptive scheduling cut median check latency from **7.04 s 
 
 macOS with Apple Command Line Tools. One C11 executable, about 90 KiB on Apple Silicon. No runtime packages or background service to install.
 
+Install Arbiter and wire it into Codex in one step.
+
 ```sh
-git clone https://github.com/reybahl/arbiter.git
-cd arbiter
-make install
-export PATH="$HOME/.local/bin:$PATH"
-arbiter hook install
+curl -fsSL https://raw.githubusercontent.com/reybahl/arbiter/refs/heads/main/install.sh | sh -s -- --hooks codex
 ```
 
-Restart your agents. In Codex, review the new hook with `/hooks`. Use `arbiter hook status` to inspect the files or `arbiter hook uninstall` to remove the integration. To configure one client, use `arbiter hook install claude`, `codex` or `opencode`.
+Replace `codex` with `claude`, `opencode` or `all`. For the binary alone, end the command at `| sh`. Restart the selected agents. In Codex, review the hook with `/hooks`.
 
-`./install.sh` also builds and installs from this checkout. Both installers accept `PREFIX` and leave your shell profile alone.
+[Inspect the installer](install.sh) before running it. It fetches `main`, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`.
+
+From a checkout or extracted source ZIP, use `./install.sh --hooks codex` to build that exact revision without a download. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Use `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
 
 ## Use it
 
@@ -73,9 +73,9 @@ Unscheduled execution finished fastest. The foreground probe measures process-la
 ## Reproduce
 
 ```sh
-make test       # policy, process lifetime, hooks, shims and terminal restore
+make test       # policy, process lifetime, hooks, shims, terminal and installer
 make test-codex # optional end-to-end check of your installed Codex hook
-make sanitize   # same tests with ASan and UBSan
+make sanitize   # core and integration tests with ASan and UBSan
 make bench      # fetch pinned sources, warm up, run 18 measured batches
 ```
 

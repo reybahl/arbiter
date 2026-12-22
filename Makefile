@@ -17,6 +17,7 @@ test: arbiter
 	python3 tests/test_benchmark_metadata.py
 	python3 tests/release.py
 	python3 tests/worktrees.py
+	python3 tests/installer.py
 
 sanitize:
 	CC="$(CC)" sh tests/sanitize.sh
