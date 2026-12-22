@@ -12,17 +12,21 @@ At eight workspaces, adaptive scheduling cut median check latency from **7.04 s 
 
 macOS with Apple Command Line Tools. One C11 executable, about 90 KiB on Apple Silicon. No runtime packages or background service to install.
 
-Install Arbiter and wire it into Codex in one step.
+Run this in a terminal and pick your agents.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/reybahl/arbiter/refs/heads/main/install.sh | sh -s -- --hooks codex
+curl -fsSL https://raw.githubusercontent.com/reybahl/arbiter/refs/heads/main/install.sh | sh
 ```
 
-Replace `codex` with `claude`, `opencode` or `all`. For the binary alone, end the command at `| sh`. Restart the selected agents. In Codex, review the hook with `/hooks`.
+Choose **1** Claude Code, **2** Codex, **3** OpenCode, or **4** all three. Enter `1,3` for Claude Code and OpenCode together. Press Enter to install only the binary, or `q` to cancel. Existing hooks for unselected agents stay unchanged.
+
+Restart the selected agents. In Codex, review the hook with `/hooks`.
+
+**Installing through an agent or script?** Without a terminal the installer defaults to binary only. Replace `| sh` above with `| sh -s -- --hooks claude,codex` to pick agents explicitly. Use `--hooks all` or `--no-hooks` to skip the prompt.
 
 [Inspect the installer](install.sh) before running it. It fetches `main`, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`.
 
-From a checkout or extracted source ZIP, use `./install.sh --hooks codex` to build that exact revision without a download. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Use `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
+From a checkout or extracted source ZIP, use `./install.sh` for the same picker and build that exact revision without a download. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Use `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
 
 ## Use it
 

@@ -1,5 +1,10 @@
 """Exercise checkout and pipe installs without network access or real agent files."""
+import errno
 import os
+import pty
+import select
+import signal
+import time
 from pathlib import Path
 import subprocess
 import tarfile
@@ -69,6 +74,75 @@ class Installer(unittest.TestCase):
         self.install(piped=True)
         self.assertTrue(os.access(self.exe, os.X_OK))
         self.assertFalse((self.home / "wrong-tree").exists())
+
+    def terminal(self, command, answers):
+        # Give the shell a controlling terminal separate from the script pipe.
+        pid, fd = pty.fork()
+        if not pid:
+            os.chdir(self.home)
+            os.execve("/bin/sh", ["sh", "-c", command, "sh", str(SCRIPT)], self.env)
+        transcript = b""
+        sent = 0
+        deadline = time.monotonic() + 30
+        try:
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0 or not select.select([fd], [], [], left)[0]:
+                    self.fail(f"installer did not exit: {transcript!r}")
+                try:
+                    chunk = os.read(fd, 8192)
+                except OSError as exc:
+                    if exc.errno == errno.EIO:
+                        break
+                    raise
+                if not chunk:
+                    break
+                transcript += chunk
+                if transcript.count(b"q to cancel") > sent:
+                    self.assertLess(sent, len(answers), transcript)
+                    os.write(fd, (answers[sent] + "\n").encode())
+                    sent += 1
+            _, status = os.waitpid(pid, 0)
+            pid = None
+            self.assertEqual(status, 0, transcript)
+            self.assertEqual(sent, len(answers), transcript)
+        finally:
+            if pid:
+                os.kill(pid, signal.SIGKILL)
+                os.waitpid(pid, 0)
+            os.close(fd)
+        return transcript.decode()
+
+    def test_picker_in_pipeline(self):
+        self.archive()
+        self.stub("curl", 'while [ "$1" != -o ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
+        text = self.terminal('cat "$1" | sh', ["1,9", "1, 3"])
+        for name in ("Claude Code", "Codex", "OpenCode"):
+            self.assertIn(name, text)
+        self.assertEqual([p.exists() for p in self.configs], [True, False, True])
+        self.assertFalse((self.home / "wrong-tree").exists())
+
+    def test_picker_cancel_skip_and_all(self):
+        self.terminal('sh "$1"', ["q"])
+        self.assertFalse(self.exe.exists())
+        self.terminal('sh "$1"', [""])
+        self.assertTrue(self.exe.exists())
+        self.assertFalse(any(p.exists() for p in self.configs))
+        self.terminal('sh "$1"', ["4"])
+        self.assertTrue(all(p.exists() for p in self.configs))
+
+    def test_flags_skip_picker(self):
+        self.terminal('sh "$1" --no-hooks', [])
+        self.assertFalse(any(p.exists() for p in self.configs))
+        self.terminal('sh "$1" --hooks codex,opencode,codex', [])
+        self.assertEqual([p.exists() for p in self.configs], [False, True, True])
+
+    def test_conflicting_selection_preserves_other_configs(self):
+        self.configs[1].parent.mkdir()
+        self.configs[1].write_text("invalid json")
+        self.install("--hooks", "claude,codex", success=False)
+        self.assertFalse(self.configs[0].exists())
+        self.assertEqual(self.configs[1].read_text(), "invalid json")
 
     def test_failed_install_preserves_previous_binary(self):
         self.exe.parent.mkdir(parents=True)

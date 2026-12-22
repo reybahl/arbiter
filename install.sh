@@ -23,18 +23,64 @@ fetch_source() {
         fail 'Could not unpack the source archive.'
 }
 
+# Emit only validated agent names. Word splitting and glob settings stay
+# inside this subshell, including when parsing an interactive response.
+selection() (
+    set -f
+    IFS=' ,'
+    set -- $1
+    [ "$#" -gt 0 ] || exit 1
+    if [ "$#" -eq 1 ]; then
+        case "$1" in
+            all|a|4) printf 'all'; exit 0 ;;
+            none|n|0) exit 0 ;;
+        esac
+    fi
+    chosen=
+    for item do
+        case "$item" in
+            claude|1) agent=claude ;;
+            codex|2) agent=codex ;;
+            opencode|3) agent=opencode ;;
+            *) exit 1 ;;
+        esac
+        case " $chosen " in
+            *" $agent "*) ;;
+            *) chosen=${chosen:+"$chosen "}$agent ;;
+        esac
+    done
+    printf '%s' "$chosen"
+)
+
+pick_hooks() {
+    printf '\n  arbiter  /  Agent hooks\n\n'
+    printf '%s\n' '  1  Claude Code' '  2  Codex' '  3  OpenCode' '' \
+        '  4  All three' '  0  Binary only (default)' ''
+    while :; do
+        printf 'Choose one or more (e.g. 1,3), Enter to skip, or q to cancel: '
+        IFS= read -r answer || exit 1
+        case "$answer" in
+            q|Q) printf 'Cancelled.\n'; exit 0 ;;
+            '') hooks=; return ;;
+        esac
+        if hooks=$(selection "$answer"); then return; fi
+        printf 'Choose 1, 2 or 3 in any combination, or 4 or 0 alone.\n'
+    done
+}
+
 main() {
     hooks=
     case ${1:-} in
         -h|--help)
-            printf '%s\n' 'Usage: ./install.sh [--hooks [claude|codex|opencode|all]]' \
-                'Set PREFIX to change the install directory (default $HOME/.local).' \
-                'Without --hooks, no agent settings are changed.'
+            printf '%s\n' 'Usage: ./install.sh [--hooks claude,codex,opencode|all | --no-hooks]' \
+                'Choose agents interactively, or pass a comma-separated list.' \
+                'Without a terminal the default is binary only.' \
+                'Set PREFIX to change the install directory (default $HOME/.local).'
             return ;;
         --hooks)
-            hooks=${2:-all}
-            case "$hooks" in claude|codex|opencode|all) ;; *) fail "Unknown agent: $hooks" ;; esac
-            [ "$#" -le 2 ] || fail 'Too many arguments. Try --help.' ;;
+            shift
+            hooks=$(selection "$*") || fail 'Use --hooks claude,codex,opencode, a subset, or all.' ;;
+        --no-hooks) [ "$#" -eq 1 ] || fail 'Too many arguments. Try --help.' ;;
         '') [ "$#" -eq 0 ] || fail 'Empty argument. Try --help.' ;;
         *) fail "Unknown option: $1. Try --help." ;;
     esac
@@ -44,6 +90,12 @@ main() {
     xcrun --find clang >/dev/null 2>&1 || fail 'Install Apple Command Line Tools with xcode-select --install.'
     bin="$prefix/bin/arbiter"
     [ ! -d "$bin" ] && [ ! -L "$bin" ] || fail "Refusing to replace a directory or symlink at $bin."
+
+    # stdin can contain the script itself (curl | sh). Read the controlling
+    # terminal only when running interactively, never an agent's input pipe.
+    if [ "$#" -eq 0 ] && [ -t 1 ] && ( : </dev/tty ) 2>/dev/null; then
+        pick_hooks </dev/tty >/dev/tty
+    fi
 
     unset CDPATH MAKEFLAGS MFLAGS MAKEFILES GNUMAKEFLAGS
     work=$(mktemp -d "${TMPDIR:-/tmp}/arbiter-install.XXXXXXXX")
@@ -72,11 +124,13 @@ main() {
         if [ "$hooks" = all ]; then
             "$bin" hook install
         else
-            "$bin" hook install "$hooks"
+            # Preflight all selections before applying any of them.
+            for agent in $hooks; do "$bin" hook status "$agent" >/dev/null; done
+            for agent in $hooks; do "$bin" hook install "$agent"; done
         fi
         printf '%s\n' 'Restart the selected agents to load the hooks.'
     else
-        printf 'Optional agent setup: %s hook install\n' "$bin"
+        printf 'Agent settings unchanged. To add hooks later, run arbiter hook install.\n'
     fi
     case ":${PATH:-}:" in
         *:"$prefix/bin":*) ;;
