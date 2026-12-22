@@ -4,7 +4,7 @@ Apple M3 Pro · 11 cores · 18 GiB · macOS-26.6.2-arm64-arm-64bit
 
 18 scored batches, 252 observed commands and 7,886 foreground probes. Values give **median / p90** across completed trials. Job and probe percentiles are computed inside each trial first. Linear interpolation is used throughout. With two or three builds per batch and three trials per cell, p99 approximates the slowest job and the estimates are descriptive.
 
-![Mixed builds](comparison.svg)
+![Check latency, foreground launch time, peak memory and batch duration by policy](comparison.svg)
 
 ## Batch and job latency in seconds
 

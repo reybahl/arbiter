@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="545" viewBox="0 0 1080 545" role="img" aria-labelledby="title desc">
+<title id="title">The last check finished 5.51 s sooner</title>
+<desc id="desc">The fifth check finished at 2.51 seconds with adaptive scheduling and 8.02 seconds with a two-job limit.</desc>
+<rect width="1080" height="545" fill="#F8F7F1" rx="12"/>
+<g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<path d="M40 29h15m6 0h5M40 37h5m6 0h15M40 45h11m6 0h9" fill="none" stroke="#006B55" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78.0" y="46.0" text-anchor="start" font-size="27" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-1" fill="#132E2C">arbiter</text>
+<path d="M177.0 25.0L177.0 50.0" fill="none" stroke="#CED6CF" stroke-width="2" stroke-linejoin="round" />
+<text x="196.0" y="43.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">CHECK LATENCY</text>
+<text x="1040.0" y="44.0" text-anchor="end" font-size="18" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="#4F615F">8 workspaces   ·   Apple M3 Pro   ·   18 GiB</text>
+<path d="M40.0 67.0L1040.0 67.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="38.0" y="124.0" text-anchor="start" font-size="46" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-1.5" fill="#132E2C">The last check finished 5.51 s sooner</text>
+<text x="40.0" y="162.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="#4F615F">Three TypeScript checks and two pytest runs submitted alongside three Rust builds.</text>
+<text x="72.0" y="433.0" text-anchor="end" font-size="17" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">0/5</text>
+<path d="M94.0 427.0L1012.0 427.0" fill="none" stroke="#82928B" stroke-width="1" stroke-linejoin="round" />
+<text x="72.0" y="393.0" text-anchor="end" font-size="17" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">1/5</text>
+<path d="M94.0 387.0L1012.0 387.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="72.0" y="353.0" text-anchor="end" font-size="17" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">2/5</text>
+<path d="M94.0 347.0L1012.0 347.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="72.0" y="313.0" text-anchor="end" font-size="17" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">3/5</text>
+<path d="M94.0 307.0L1012.0 307.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="72.0" y="273.0" text-anchor="end" font-size="17" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">4/5</text>
+<path d="M94.0 267.0L1012.0 267.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="72.0" y="233.0" text-anchor="end" font-size="17" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">5/5</text>
+<path d="M94.0 227.0L1012.0 227.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="94.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">0s</text>
+<text x="196.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">1s</text>
+<text x="298.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">2s</text>
+<text x="400.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">3s</text>
+<text x="502.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">4s</text>
+<text x="604.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">5s</text>
+<text x="706.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">6s</text>
+<text x="808.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">7s</text>
+<text x="910.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">8s</text>
+<text x="1012.0" y="458.0" text-anchor="middle" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" letter-spacing="0" fill="#4F615F">9s</text>
+<path d="M400.0 227.0L400.0 427.0" fill="none" stroke="#4F615F" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="4 5"/>
+<text x="420.0" y="266.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="0" fill="#132E2C">At 3 seconds</text>
+<text x="420.0" y="299.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#006B55">5 with adaptive scheduling</text>
+<text x="420.0" y="325.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#515D92">2 with the two-job cap</text>
+<path d="M94 427H183.5V387H204.7V347H812.4V307H828.7V267H911.9V227" fill="none" stroke="#515D92" stroke-width="4" stroke-linejoin="round" />
+<path d="M94 427H149.2V387H163.4V347H227.0V307H264.8V267H350.0V227" fill="none" stroke="#006B55" stroke-width="4" stroke-linejoin="round" />
+<circle cx="183.5" cy="387.0" r="6" fill="#515D92" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="204.7" cy="347.0" r="6" fill="#515D92" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="812.4" cy="307.0" r="6" fill="#515D92" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="828.7" cy="267.0" r="6" fill="#515D92" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="911.9" cy="227.0" r="6" fill="#515D92" stroke="#F8F7F1" stroke-width="2"/>
+<text x="911.9" y="204.0" text-anchor="middle" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="0" fill="#515D92">Two-job cap    8.02 s</text>
+<circle cx="149.2" cy="387.0" r="6" fill="#006B55" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="163.4" cy="347.0" r="6" fill="#006B55" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="227.0" cy="307.0" r="6" fill="#006B55" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="264.8" cy="267.0" r="6" fill="#006B55" stroke="#F8F7F1" stroke-width="2"/>
+<circle cx="350.0" cy="227.0" r="6" fill="#006B55" stroke="#F8F7F1" stroke-width="2"/>
+<text x="350.0" y="204.0" text-anchor="middle" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="0" fill="#006B55">Adaptive    2.51 s</text>
+<path d="M40.0 487.0L1040.0 487.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="522.0" text-anchor="start" font-size="18" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="#4F615F">Each dot marks a result. Times include queueing and are medians across three runs.</text>
+</g>
+</svg>
