@@ -15,7 +15,7 @@ macOS with Apple Command Line Tools. One C11 executable, about 90 KiB on Apple S
 Run this in a terminal and pick your agents.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/reybahl/arbiter/refs/heads/main/install.sh | sh
+curl -fsSL https://github.com/reybahl/arbiter/releases/latest/download/install.sh | sh
 ```
 
 Use **↑ / ↓** to move, **Space** to toggle an agent, **A** to select all or clear, and **Enter** to confirm. Detected agents start checked. Clear all for a binary-only install. **Esc** cancels. Unchecked agents keep their existing settings.
@@ -24,7 +24,7 @@ Restart the selected agents. In Codex, review the hook with `/hooks`.
 
 **Installing through an agent or script?** Without a terminal the installer defaults to binary only. Replace `| sh` above with `| sh -s -- --hooks claude,codex` to pick agents explicitly. Use `--hooks all` or `--no-hooks` to skip the prompt.
 
-[Inspect the installer](install.sh) before running it. It fetches `main`, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`.
+[Inspect the installer](install.sh) before running it. It fetches the latest published stable release, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`. The stable command becomes available when the first release is published.
 
 From a checkout or extracted source ZIP, use `./install.sh` for the same picker and build that exact revision without a download. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Use `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
 
@@ -35,7 +35,7 @@ arbiter update --check    # compare with the latest build without installing it
 arbiter update            # replace this installation in place
 ```
 
-Both commands download and build a snapshot of `main` in a temporary directory. No clone is kept. Updating leaves your hooks and learned profiles alone. Run `arbiter hook install` to reopen the picker. If you installed before 0.3.0, run the installer above once to get the update command.
+Both commands download and build the latest published stable release in a temporary directory. No clone is kept. Updating leaves your hooks and learned profiles alone. Set `ARBITER_VERSION=v0.3.0` to pin a version or `ARBITER_VERSION=main` to opt into development builds. Run `arbiter hook install` to reopen the picker. If you installed before 0.3.0, run the installer above once to get the update command. [Release process](docs/releases.md)
 
 ## Use it
 

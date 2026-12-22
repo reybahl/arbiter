@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-14
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify version and test
+        run: |
+          printf '%s\n' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          make test
+          test "$(./arbiter --version)" = "arbiter ${RELEASE_TAG#v}"
+      - name: Package tagged source
+        run: |
+          mkdir dist
+          git archive --format=tar.gz --prefix="arbiter-${RELEASE_TAG#v}/" \
+            --output=dist/arbiter-source.tar.gz HEAD
+          cp install.sh dist/install.sh
+          source_sha=$(shasum -a 256 dist/arbiter-source.tar.gz | awk '{print $1}')
+          sed -e "s/@VERSION@/${RELEASE_TAG#v}/g" -e "s/@SHA256@/$source_sha/g" \
+            packaging/arbiter.rb.in > dist/arbiter.rb
+          (cd dist && shasum -a 256 arbiter-source.tar.gz install.sh arbiter.rb > SHA256SUMS)
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            dist/arbiter-source.tar.gz dist/install.sh dist/arbiter.rb dist/SHA256SUMS \
+            --verify-tag --draft --title "arbiter ${RELEASE_TAG#v}" --generate-notes

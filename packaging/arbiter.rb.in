@@ -1,8 +1,9 @@
-# Replace both tokens after tagging a public release. Verify with brew audit.
+# Filled by the release workflow. Copy into a Homebrew tap when ready.
 class Arbiter < Formula
   desc "Coordinate local builds and checks across coding agents"
   homepage "https://github.com/reybahl/arbiter"
-  url "https://github.com/reybahl/arbiter/archive/refs/tags/v@VERSION@.tar.gz"
+  url "https://github.com/reybahl/arbiter/releases/download/v@VERSION@/arbiter-source.tar.gz"
+  version "@VERSION@"
   sha256 "@SHA256@"
   license "MIT"
   depends_on :macos

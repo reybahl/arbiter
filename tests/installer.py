@@ -22,7 +22,7 @@ class Installer(unittest.TestCase):
         self.home = Path(tmp.name)
         self.env = dict(os.environ, HOME=tmp.name, TMPDIR=tmp.name,
                         PATH=f"{tmp.name}:/usr/bin:/bin:/usr/sbin:/sbin")
-        for key in ("PREFIX", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "CODEX_HOME", "ARBITER_HOME"):
+        for key in ("PREFIX", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "CODEX_HOME", "ARBITER_HOME", "ARBITER_VERSION"):
             self.env.pop(key, None)
         self.exe = self.home / ".local/bin/arbiter"
         self.configs = [self.home / path for path in (
@@ -70,10 +70,29 @@ class Installer(unittest.TestCase):
 
     def test_piped_private(self):
         self.archive()
-        self.stub("gh", 'cat "$HOME/source.tgz"')
+        self.stub("gh", 'printf "%s\\n" "$*" > "$HOME/download.log"\n'
+                  'while [ "$1" != --output ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
         self.install(piped=True)
         self.assertTrue(os.access(self.exe, os.X_OK))
         self.assertFalse((self.home / "wrong-tree").exists())
+        self.assertIn("release download", (self.home / "download.log").read_text())
+
+    def test_release_and_development_sources(self):
+        self.archive()
+        self.stub("curl", 'printf "%s\\n" "$*" > "$HOME/download.log"\n'
+                  'while [ "$1" != -o ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
+        for ref, path in (("latest", "/releases/latest/download/arbiter-source.tar.gz"),
+                          ("v0.3.0", "/releases/download/v0.3.0/arbiter-source.tar.gz"),
+                          ("main", "/tar.gz/refs/heads/main")):
+            with self.subTest(ref=ref):
+                self.env["ARBITER_VERSION"] = ref
+                self.install(piped=True)
+                self.assertIn(path, (self.home / "download.log").read_text())
+        before = self.exe.read_bytes()
+        for ref in ("../main", "v9.9.9"):
+            self.env["ARBITER_VERSION"] = ref
+            self.install(piped=True, success=False)
+            self.assertEqual(self.exe.read_bytes(), before)
 
     def terminal(self, command, answers):
         # Give the shell a controlling terminal separate from the script pipe.
@@ -163,6 +182,12 @@ class Installer(unittest.TestCase):
         self.archive()
         self.stub("curl", 'while [ "$1" != -o ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
         self.assertIn("Already up to date",update())
+        self.env["ARBITER_VERSION"]="v0.3.0"
+        self.assertIn("Already up to date",update())
+        self.env["ARBITER_VERSION"]="../main"
+        update(success=False)
+        self.assertEqual(binary.read_bytes(),original)
+        self.env.pop("ARBITER_VERSION")
         with tarfile.open(self.home/"source.tgz","w:gz") as tar:
             for f in (ROOT/"Makefile",*ROOT.glob("*.h")):
                 tar.add(f,arcname="new/"+f.name)

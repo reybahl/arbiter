@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build locally from a checkout, or fetch main when run through a pipe.
+# Build locally from a checkout, or fetch a stable release through a pipe.
 # Keep the entry point last so a truncated download cannot start installation.
 set -eu
 
@@ -10,14 +10,32 @@ fail() {
 
 fetch_source() {
     archive="$work/source.tar.gz"
-    printf 'Fetching reybahl/arbiter (main)…\n'
+    ref=${ARBITER_VERSION:-latest}
+    case "$ref" in
+        latest) url=https://github.com/reybahl/arbiter/releases/latest/download/arbiter-source.tar.gz ;;
+        main) url=https://codeload.github.com/reybahl/arbiter/tar.gz/refs/heads/main ;;
+        *)
+            printf '%s\n' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' ||
+                fail 'ARBITER_VERSION must be latest, main, or vMAJOR.MINOR.PATCH.'
+            url="https://github.com/reybahl/arbiter/releases/download/$ref/arbiter-source.tar.gz" ;;
+    esac
+    printf 'Fetching reybahl/arbiter (%s)…\n' "$ref"
     if ! curl -qfsL --proto '=https' --connect-timeout 10 --max-time 90 \
-        https://codeload.github.com/reybahl/arbiter/tar.gz/refs/heads/main \
-        -o "$archive"; then
+        "$url" -o "$archive"; then
         command -v gh >/dev/null 2>&1 ||
-            fail 'Download failed. For a private repo use an authenticated GitHub CLI or a source checkout.'
-        GH_PROMPT_DISABLED=1 gh api --hostname github.com repos/reybahl/arbiter/tarball/main >"$archive" ||
-            fail 'Could not fetch the source from GitHub. Check repo access or use a source checkout.'
+            fail 'Download failed. Check that the release is published, or use an authenticated GitHub CLI or source checkout.'
+        if [ "$ref" = main ]; then
+            GH_PROMPT_DISABLED=1 gh api --hostname github.com repos/reybahl/arbiter/tarball/main >"$archive" ||
+                fail 'Could not fetch main. Check repo access or use a source checkout.'
+        elif [ "$ref" = latest ]; then
+            GH_PROMPT_DISABLED=1 gh release download --repo reybahl/arbiter \
+                --pattern arbiter-source.tar.gz --output "$archive" --clobber ||
+                fail 'No published stable release could be downloaded. Use a source checkout for development.'
+        else
+            GH_PROMPT_DISABLED=1 gh release download "$ref" --repo reybahl/arbiter \
+                --pattern arbiter-source.tar.gz --output "$archive" --clobber ||
+                fail "Could not download $ref. Check the release and repo access."
+        fi
     fi
     tar -xzf "$archive" -C "$work/src" --strip-components 1 ||
         fail 'Could not unpack the source archive.'
@@ -59,6 +77,7 @@ main() {
             printf '%s\n' 'Usage: ./install.sh [--hooks claude,codex,opencode|all | --no-hooks]' \
                 'Choose agents interactively, or pass a comma-separated list.' \
                 'Without a terminal the default is binary only.' \
+                'Pipe installs use the latest stable release. Set ARBITER_VERSION to pin vX.Y.Z or opt into main.' \
                 'Set PREFIX to change the install directory (default $HOME/.local).'
             return ;;
         --hooks)
@@ -94,6 +113,9 @@ main() {
 
     make -s -C "$work/src" arbiter </dev/null
     version=$("$work/src/arbiter" --version)
+    case ${ref:-} in
+        v*) [ "$version" = "arbiter ${ref#v}" ] || fail 'Downloaded source does not match the requested version.' ;;
+    esac
     # stdin may still contain the installer. The compiled picker talks to
     # the controlling terminal, returning only selected agent names on stdout.
     if [ "$#" -eq 0 ] && [ -t 1 ] && ( : </dev/tty ) 2>/dev/null; then
