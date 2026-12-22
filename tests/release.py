@@ -188,6 +188,13 @@ class Release(unittest.TestCase):
             finally:
                 for p in ps: p.wait(timeout=5)
 
+    def test_daemon_with_closed_standard_descriptors(self):
+        # Simulate a detached launcher. Its listener must survive the daemon
+        # redirecting stdin, stdout and stderr to /dev/null.
+        sp.run(['/bin/sh','-c','exec "$1" ping 0<&- 1>&- 2>&-', 'sh', BIN],
+               env=self.env, cwd=self.home, check=True, timeout=5)
+        self.assertIn('jobs run',self.cli('top','--once'))
+
     def test_busy_port(self):
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0)); sock.listen()

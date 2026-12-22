@@ -458,19 +458,30 @@ static int connect_daemon(void) {
         struct stat st;
         if (!lstat(sockpath, &st) && S_ISSOCK(st.st_mode)) unlink(sockpath);
         int listener = socket(AF_UNIX, SOCK_STREAM, 0);
+        if (listener < 0) DIE("listen socket");
+        // A caller may have closed one or more standard descriptors.
+        if (listener < 3) {
+            int moved = fcntl(listener, F_DUPFD, 3);
+            if (moved < 0) DIE("move listen socket");
+            close(listener);
+            listener = moved;
+        }
         mode_t mask = umask(077);
         if (bind(listener, (void *)&a, sizeof a) || listen(listener, 64)) DIE("listen");
         pid_t p = fork();
         if (p < 0) DIE("fork");
         if (!p) {
             close(lock);
-            setsid(); chdir("/");
+            if (setsid() < 0 || chdir("/") < 0) _exit(125);
             int null = open("/dev/null", O_RDWR);
-            for (int i = 0; i < 3; i++) dup2(null, i);
-            close(null);
+            if (null < 0) _exit(125);
+            for (int i = 0; i < 3; i++)
+                if (dup2(null, i) < 0) _exit(125);
+            if (null > 2) close(null);
             int size = proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, NULL, 0);
             if (size > 0) {
                 struct proc_fdinfo *list = malloc(size);
+                if (!list) _exit(125);
                 int bytes = proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, list, size);
                 for (int i=0; i < bytes/(int)sizeof(*list); i++) {
                     int other = list[i].proc_fd;
@@ -567,7 +578,8 @@ static void install(void) {
     free(q);
 }
 static void unshim(char **args) {
-    char *paths = strdup(getenv("PATH") ? getenv("PATH") : ""), *s = paths, *part;
+    const char *env_path = getenv("PATH");
+    char *paths = strdup(env_path ? env_path : ""), *s = paths, *part;
     if (!paths) DIE("PATH");
     char *out = calloc(strlen(paths)+2, 1);
     if (!out) DIE("PATH");
