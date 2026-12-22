@@ -63,6 +63,7 @@ Unscheduled execution finished fastest. The foreground probe measures process-la
 
 ```sh
 make test       # policy, process lifetime, hooks, shims and terminal restore
+make test-codex # optional end-to-end check of your installed Codex hook
 make sanitize   # same tests with ASan and UBSan
 make bench      # fetch pinned sources, warm up, run 18 measured batches
 ```

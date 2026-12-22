@@ -16,6 +16,12 @@ The allowlist covers literal `cargo build`, `cargo test`, `cargo check`, `tsc`, 
 
 Set `ARBITER_BYPASS=1` in the agent environment to disable automatic wrapping. Prefixing a single command with it also works. Missing tool events or a sandbox that denies the binary or its Unix socket can prevent integration. This is a local coordinator, not an enforcement boundary.
 
+### Verify automatic Codex interception
+
+Once you have trusted the hook in `/hooks`, start a fresh Codex session. A shell call such as `pytest -q` is eligible. `make test`, `python3 tests/test.py` and `cc --analyze arbiter.c` pass through. A short job can finish between dashboard frames, so check the session's jobs-run counter too.
+
+From the checkout, `make test-codex` tests the installed integration using two ephemeral Codex CLI invocations, one direct and one using code mode. It requires Codex CLI (tested with 0.179.0), Python 3 and pytest on PATH. A loopback fixture supplies a fixed plain pytest tool request in a temporary workspace. It does not send the prompt to a model, approve hooks or alter agent settings. Normal local Codex startup hooks still apply. The check requires the actual command event to contain the automatic rewrite, a successful exit and a worker reporting an Arbiter lease. Run it with `ARBITER_BYPASS` and `ARBITER_ACTIVE` unset.
+
 ### PATH option
 
 ```sh

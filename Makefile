@@ -42,3 +42,7 @@ clean:
 	rm -f arbiter bench/meter tests/policy bench/heavy/roundtrip
 
 .PHONY: install test sanitize bench bench-small heavy delta clean
+
+.PHONY: test-codex
+test-codex:
+	python3 tests/codex_smoke.py
