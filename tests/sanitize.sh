@@ -19,6 +19,7 @@ PYTEST
 python3 tests/test.py || status=1
 python3 tests/test_benchmark_metadata.py || status=1
 python3 tests/release.py || status=1
+python3 tests/worktrees.py || status=1
 # Let short-lived test daemons exit before inspecting their sanitizer output.
 sleep 2
 for log in "$tmp"/asan.* "$tmp"/ubsan.*; do
