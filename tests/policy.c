@@ -17,6 +17,15 @@ static void finish(int i) {
     release(&jobs[i],0); close(peer[i]);
 }
 int main(void) {
+    assert(!expensive(128*MIB-1,.499));
+    assert(expensive(128*MIB,0));
+    assert(expensive(1,.5));
+    assert(disposition((History){0},1)==SAMPLE);
+    History light={.key=1,.cool=DEMOTE_AFTER,.at=10};
+    assert(disposition(light,10+CHEAP_TTL-1)==DIRECT);
+    assert(disposition(light,10+CHEAP_TTL)==SAMPLE);
+    light.cool=DEMOTE_AFTER-1;
+    assert(disposition(light,10)==MANAGE);
     host.cores = 5; budget = 4; memory = 2048;
     // Hold one core. Three younger light jobs can bypass the heavy head,
     // but an infinite stream of new light jobs cannot starve it.

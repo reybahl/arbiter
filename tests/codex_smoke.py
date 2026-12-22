@@ -8,14 +8,17 @@ import subprocess
 import tempfile
 import threading
 
-COMMAND = 'pytest -q -s test_probe.py'
-PROBE = '''import os
-
-def test_lease():
-    assert os.environ.get("ARBITER_ACTIVE") == "1", "pytest ran outside arbiter"
+COMMAND = 'make check'
+PROBE = '''import os, time
+if os.environ.get("ARBITER_ACTIVE") == "1":
     port = int(os.environ["PORT"])
     assert 0 < port < 65536
     print("arbiter-probe-port", port)
+else:
+    deadline = time.process_time() + .55
+    while time.process_time() < deadline:
+        pass
+    print("arbiter-observed")
 '''
 
 
@@ -25,14 +28,15 @@ class Responses(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if self.path != '/v1/responses' or self.server.calls >= 2:
+        if self.path != '/v1/responses' or self.server.calls >= 3:
             return self.send_error(404)
         self.rfile.read(int(self.headers.get('Content-Length', '0')))
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
         self.end_headers()
         self.send('response.created', response={'id':'resp_test','object':'response','status':'in_progress'})
-        item = self.server.request_item if self.server.calls == 0 else {
+        seq = self.server.calls
+        item = dict(self.server.request_item, id=f'fc_probe_{seq}', call_id=f'call_probe_{seq}') if seq < 2 else {
             'type':'message', 'id':'msg_end', 'role':'assistant',
             'content':[{'type':'output_text','text':'done'}],
         }
@@ -57,7 +61,8 @@ def check(mode):
         item.update(type='function_call', name='exec_command', arguments=args)
         flags = ['--disable','code_mode_only','--disable','code_mode']
     with tempfile.TemporaryDirectory() as project, HTTPServer(('127.0.0.1',0),Responses) as server:
-        (Path(project)/'test_probe.py').write_text(PROBE)
+        (Path(project)/'probe.py').write_text(PROBE)
+        (Path(project)/'Makefile').write_text('check:\n\t@python3 probe.py\n')
         server.calls = 0
         server.request_item = item
         provider = ('model_providers.arbiter_fixture={name="fixture",wire_api="responses",'
@@ -72,18 +77,23 @@ def check(mode):
                 stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
         finally:
             server.shutdown()
-        if result.returncode or server.calls != 2:
+        if result.returncode or server.calls != 3:
             raise SystemExit(f'{mode}: Codex did not complete the local fixture (exit {result.returncode})')
+        observed = False
         for line in result.stdout.splitlines():
             event = json.loads(line)
             job = event.get('item',{})
             if job.get('type') != 'command_execution' or job.get('status') != 'completed':
                 continue
             match = re.search(r'arbiter-probe-port (\d+)', job.get('aggregated_output',''))
-            if match and job.get('exit_code') == 0 and ' run --auto -- '+COMMAND in job.get('command',''):
-                print(f'{mode}: Codex rewrote plain pytest, worker reported port {match[1]}, test passed')
+            if job.get('exit_code') != 0 or ' run --auto -- '+COMMAND not in job.get('command',''):
+                continue
+            if 'arbiter-observed' in job.get('aggregated_output',''):
+                observed = True
+            if match and observed:
+                print(f'{mode}: Codex observed make check and managed the repeat on port {match[1]}, test passed')
                 return
-        raise SystemExit(f'{mode}: no successful automatic rewrite. Check pytest on PATH, '
+        raise SystemExit(f'{mode}: no successful automatic rewrite. Check make and python3 on PATH, '
                          'arbiter hook status codex and Codex /hooks trust.')
 
 

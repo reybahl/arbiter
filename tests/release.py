@@ -100,13 +100,20 @@ class Release(unittest.TestCase):
         self.assertFalse(self.claude.exists())
 
     def test_rewrite_only_literals(self):
-        for cmd in ['cargo build --release','cargo check','cargo test -- --nocapture','tsc --noEmit',
+        self.env['PATH']=str(self.home)+':'+self.env['PATH']
+        for name in ['go','make','next','bun','pnpm','cargo','pytest','tsc','npm','custom-check']:
+            f=self.home/name
+            f.write_text('#!/bin/sh\nexit 0\n')
+            f.chmod(0o700)
+        self.assertIsNone(self.event('a_shell_only_function arg'))
+        for cmd in ['go build ./...','make check','git status','cargo fmt','npm run build','python3 tests/test.py',
+                    './custom-check --full','/usr/bin/cc -c input.c','cargo build --release','cargo check','cargo test -- --nocapture','tsc --noEmit',
                     'next build','pytest -q "a b.py"', "pytest -k 'a | b'",'bun install','npm install','pnpm install']:
             for agent in ['claude','codex']:
                 out=self.event(cmd,agent)
                 self.assertTrue(out.endswith(' run --auto -- '+cmd),out)
                 self.assertIsNone(self.event(out,agent))
-        for cmd in ['git status','cargo fmt','cargo building','npm run build','npm login','tsc --watch',
+        for cmd in ['source profile','cd foo','echo hi','exit','export X=1','sudo make check','arbiter top','tsc --watch',
                     'pytest --pdb','tsc --help','bash -i','next dev','pytest | tee out','cargo test && echo end',
                     'ENV=x cargo test','pytest "$HOME"','tsc $(echo oops)','tsc; true','tsc\necho x',
                     'pytest 2>file','tsc \x60pwd\x60','tsc # comment','tsc "unclosed','ARBITER_BYPASS=1 cargo build']:
@@ -130,11 +137,16 @@ class Release(unittest.TestCase):
         payload=json.dumps(dict(hook_event_name='PreToolUse',tool_name='Bash',tool_input={'command':"""pytest "a b" 'c | d'"""}))
         out=sp.check_output(['/bin/sh','-c',hook],env=self.env,text=True,input=payload)
         rewritten=json.loads(out)['hookSpecificOutput']['updatedInput']['command']
-        for expected in ['1|a b|c | d','|a b|c | d']:
+        for expected in ['|a b|c | d','|a b|c | d']:
             self.assertEqual(sp.check_output(['/bin/sh','-c',rewritten],env=self.env,text=True),expected)
             self.env['ARBITER_BYPASS']='1'
 
     def test_opencode_plugin(self):
+        self.env['PATH']=str(self.home)+':'+self.env['PATH']
+        for name in ['cargo','tsc']:
+            f=self.home/name
+            f.write_text('#!/bin/sh\nexit 0\n')
+            f.chmod(0o700)
         self.cli('hook','install','opencode')
         module=self.home/'test.mjs'
         module.write_text(self.plugin.read_text())
@@ -151,7 +163,7 @@ class Release(unittest.TestCase):
         const output={args:{command:'tsc --noEmit'}}
         await old['tool.execute.before']({tool:'bash'},output)
         assert(output.args.command.endsWith(' run --auto -- tsc --noEmit'))
-        for (const cmd of ['npm view','bash -i','cargo check | cat']) {
+        for (const cmd of ['cd folder','bash -i','cargo check | cat']) {
           const input={command:cmd};before({tool:'bash',input});assert.equal(input.command,cmd)
         }
         process.env.ARBITER_BYPASS='1'
@@ -167,10 +179,85 @@ class Release(unittest.TestCase):
             f=self.home/name
             f.write_text('#!/bin/sh\necho "${ARBITER_ACTIVE:-direct}"\n')
             f.chmod(0o700)
-        for cmd in ['npm login','cargo fmt','next dev','tsc --watch','pytest --pdb','pnpm start','bun run']:
+        for cmd in ['npm login','cargo fmt','next dev','tsc --watch','pytest --pdb','pnpm start','bun run','pytest -q','tsc --noEmit']:
             self.assertEqual(sp.check_output(cmd.split(),env=self.env,text=True).strip(),'direct')
-        for cmd in ['cargo test','next build','npm install','pytest -q','tsc --noEmit']:
+        for cmd in ['cargo test','npm install','pnpm install','bun install']:
             self.assertEqual(sp.check_output(cmd.split(),env=self.env,text=True).strip(),'1')
+
+    def test_cheap_pass_and_expiry(self):
+        cmd='git --exec-path'
+        self.assertIn('observe',self.cli('explain','--',*cmd.split()))
+        first=self.event(cmd,'codex')
+        self.assertTrue(first.endswith(cmd))
+        sp.run(shlex.split(first),cwd=self.home,env=self.env,check=True,stdout=sp.PIPE)
+        self.assertIn('pass',self.cli('explain','--',*cmd.split()))
+        self.assertIsNone(self.event(cmd))
+        self.assertIsNone(self.event(cmd,'codex'))
+        self.assertEqual(self.cli('hook','rewrite',data=cmd),'')
+        self.assertFalse((self.home/'run/arbiter.sock').exists())
+        cache=self.home/'run/auto.tsv'
+        fields=cache.read_text().split()
+        self.assertNotIn('git',cache.read_text())
+        fields[3]='1'
+        cache.write_text('\t'.join(fields)+'\n')
+        self.assertIn('observe',self.cli('explain','--',*cmd.split()))
+        self.assertIsNotNone(self.event(cmd))
+
+    def test_custom_job_learning(self):
+        tool=self.home/'my-check'
+        tool.write_text("""#!/usr/bin/env python3
+import os, time
+from pathlib import Path
+if not Path('fast').exists():
+    end=time.process_time()+.55
+    while time.process_time()<end: pass
+print(os.environ.get('ARBITER_ACTIVE','direct'))
+""")
+        tool.chmod(0o700)
+        self.env['PATH']=str(self.home)+':'+self.env['PATH']
+        args=['my-check','--repo','two words']
+        def invoke():
+            cmd=self.event(shlex.join(args),'codex')
+            return sp.check_output(shlex.split(cmd),env=self.env,cwd=self.home,text=True).strip()
+        self.assertEqual(invoke(),'direct')
+        (self.home/'fast').touch()
+        self.assertTrue(self.cli('explain','--',*args).startswith('manage'))
+        self.assertTrue(self.cli('explain','--','my-check','other').startswith('observe'))
+        sub=self.home/'elsewhere'
+        sub.mkdir()
+        self.assertTrue(sp.check_output([BIN,'explain','--',*args],cwd=sub,env=self.env,text=True).startswith('observe'))
+        self.env['ARBITER_BYPASS']='1'
+        self.assertIsNone(self.event(shlex.join(args)))
+        self.assertEqual(self.cli('run','--auto','--',*args).strip(),'direct')
+        del self.env['ARBITER_BYPASS']
+        for _ in range(3):
+            self.assertEqual(invoke(),'1')
+        self.assertTrue(self.cli('explain','--',*args).startswith('pass'))
+        self.assertIsNone(self.event(shlex.join(args)))
+
+    def test_custom_shim_and_rss_promotion(self):
+        tool=self.home/'memory-check'
+        tool.write_text("""#!/usr/bin/env python3
+import os
+data=b'x'*(130*1024**2)
+print(os.environ.get('ARBITER_ACTIVE','direct'))
+""")
+        tool.chmod(0o700)
+        self.cli('shims','install','memory-check')
+        self.cli('shims','install','../bad',ok=False)
+        self.env['PATH']=f'{self.home}/run/shims:{self.home}:'+self.env['PATH']
+        for expected in ['direct','1']:
+            self.assertEqual(sp.check_output(['memory-check'],cwd=self.home,env=self.env,text=True).strip(),expected)
+        self.assertTrue(self.cli('explain','--','memory-check').startswith('manage'))
+
+    def test_lock_exceptions_and_failure(self):
+        self.assertIn('manage',self.cli('explain','--','npm','install'))
+        self.assertIn('manage',self.cli('explain','--','cargo','build'))
+        self.assertIn('observe',self.cli('explain','--','npm','run','check'))
+        self.assertIn('observe',self.cli('explain','--','cargo','fmt'))
+        p=sp.run([BIN,'run','--auto','--','python3','-c','raise SystemExit(27)'],env=self.env)
+        self.assertEqual(p.returncode,27)
+        self.assertFalse((self.home/'run/auto.tsv').exists())
 
     def test_fixed_modes(self):
         self.cli('run','--policy=fixed:0','--','true',ok=False)
