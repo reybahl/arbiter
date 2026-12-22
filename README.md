@@ -10,7 +10,7 @@ At eight workspaces, adaptive scheduling cut median check latency from **7.04 s 
 
 ## Install
 
-macOS with Apple Command Line Tools. One C11 executable, about 73 KiB on Apple Silicon. No runtime packages or background service to install.
+macOS with Apple Command Line Tools. One C11 executable, about 89 KiB on Apple Silicon. No runtime packages or background service to install.
 
 ```sh
 git clone https://github.com/reybahl/arbiter.git
@@ -22,24 +22,33 @@ arbiter hook install
 
 Restart your agents. In Codex, review the new hook with `/hooks`. Use `arbiter hook status` to inspect the files or `arbiter hook uninstall` to remove the integration. To configure one client, use `arbiter hook install claude`, `codex` or `opencode`.
 
-`./install.sh` also builds and installs from this checkout. Both installers accept `PREFIX` and leave your shell profile alone. Five clean builds on an M3 Pro took a median 0.26 s, excluding the clone and toolchain setup.
+`./install.sh` also builds and installs from this checkout. Both installers accept `PREFIX` and leave your shell profile alone.
 
 ## Use it
 
-Claude Code and Codex get a Bash PreToolUse hook. OpenCode gets a local plugin. They wrap simple invocations of `cargo build/test/check`, `tsc`, `next build`, `pytest`, and `npm/pnpm/bun install`. Shell pipelines, env assignments, expansions and watch commands pass through. Set `ARBITER_BYPASS=1` to skip automatic wrapping. Prefer PATH? Run `arbiter shims install` and use the export it prints in your agent environment.
+Claude Code and Codex use a Bash PreToolUse hook. OpenCode uses a local plugin. Arbiter learns from the commands you run, including a custom `make check`, `go build` or `./verify`.
+
+| Automatic decision | What happens |
+|---|---|
+| **Observe** | The first eligible run starts immediately. A small wrapper measures CPU time and peak resident memory without assigning a port or changing the temp directory. |
+| **Manage** | At 128 MiB peak RSS or 0.5 CPU-seconds, the next identical command in that directory enters the scheduler. Three consecutive light successes return it to pass-through. |
+| **Pass** | Cheap commands run directly. After 15 minutes the next run is sampled again. |
+
+Shared-cache operations such as `cargo build` and `npm install` still take a lock on the first run. Shell pipelines, assignments, substitutions and recognized interactive commands pass through. Use `ARBITER_BYPASS=1` to opt out. For custom PATH shims, try `arbiter shims install make go`.
 
 ```sh
-arbiter top                                    # q or Ctrl-C to leave
+arbiter explain -- make check                  # inspect the automatic decision
+arbiter top                                    # managed jobs only, q to leave
 arbiter run --policy=fixed:2 -- cargo build
 arbiter run --port=3000 -- npm run dev         # server must read PORT
 arbiter run --lock="$PWD/app.db" -- ./migrate
 ```
 
-The first request starts a per-user daemon on `~/.local/run/arbiter.sock`. It exits after 30 idle seconds. A wrapper owns each lease, and the daemon reclaims it on disconnect. Tools must honor the assigned port. Unrelated applications can race the handoff.
+**Use explicit `arbiter run` when the first run must be capped.** New commands can overlap during observation. The first managed request starts a local Unix-socket daemon. It exits after 30 idle seconds. An unrelated application can still race a port handoff.
 
 ## Pick a policy
 
-Set `ARBITER_POLICY` before launching an agent, or pass `--policy` to `run`.
+Automatic selection chooses which commands to schedule. Set `ARBITER_POLICY` to choose how they share capacity, or pass `--policy` to an explicit `run`.
 
 | Policy | Good fit | Trade-off |
 |---|---|---|
@@ -49,7 +58,7 @@ Set `ARBITER_POLICY` before launching an agent, or pass `--policy` to `run`.
 
 ## What won on this Mac?
 
-Eight isolated workspaces, three trials per policy. Times and memory are medians. Retries are totals. All batches finished.
+This benchmark used explicit scheduling, without the automatic observation step. Eight isolated workspaces, three trials per policy. Times and memory are medians. Retries are totals. All batches finished.
 
 | Policy | Whole batch | Check p50 | Foreground p99 | Peak RSS | Bind retries |
 |---|---:|---:|---:|---:|---:|
