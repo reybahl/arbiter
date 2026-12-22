@@ -1,0 +1,152 @@
+{
+  "tag": "training",
+  "n": 8,
+  "policy": "fixed:2",
+  "wall": 14.255175791011425,
+  "jobs": [
+    {
+      "agent": 1,
+      "kind": "tsc",
+      "latency": 1.0628555419971235,
+      "rc": 0
+    },
+    {
+      "agent": 2,
+      "kind": "pytest",
+      "latency": 1.2464577089995146,
+      "rc": 0
+    },
+    {
+      "agent": 0,
+      "kind": "cargo",
+      "latency": 7.392783667019103,
+      "rc": 0
+    },
+    {
+      "agent": 3,
+      "kind": "cargo",
+      "latency": 8.09048354200786,
+      "rc": 0
+    },
+    {
+      "agent": 4,
+      "kind": "tsc",
+      "latency": 8.15974220901262,
+      "rc": 0
+    },
+    {
+      "agent": 5,
+      "kind": "pytest",
+      "latency": 8.248459167021792,
+      "rc": 0
+    },
+    {
+      "agent": 7,
+      "kind": "tsc",
+      "latency": 9.221188249997795,
+      "rc": 0
+    },
+    {
+      "agent": 6,
+      "kind": "cargo",
+      "latency": 13.832223375007743,
+      "rc": 0
+    },
+    {
+      "agent": 0,
+      "kind": "http",
+      "latency": 0.20061137501033954,
+      "rc": 0,
+      "port": 3000,
+      "retry": 0,
+      "redirected": 0
+    },
+    {
+      "agent": 1,
+      "kind": "http",
+      "latency": 0.20061137501033954,
+      "rc": 0,
+      "port": 60021,
+      "retry": 0,
+      "redirected": 1
+    },
+    {
+      "agent": 2,
+      "kind": "http",
+      "latency": 0.2674530000076629,
+      "rc": 0,
+      "port": 60046,
+      "retry": 0,
+      "redirected": 1
+    },
+    {
+      "agent": 3,
+      "kind": "http",
+      "latency": 0.2674530000076629,
+      "rc": 0,
+      "port": 60047,
+      "retry": 0,
+      "redirected": 1
+    },
+    {
+      "agent": 4,
+      "kind": "http",
+      "latency": 0.33440920800785534,
+      "rc": 0,
+      "port": 60072,
+      "retry": 0,
+      "redirected": 1
+    },
+    {
+      "agent": 5,
+      "kind": "http",
+      "latency": 0.33440920800785534,
+      "rc": 0,
+      "port": 60073,
+      "retry": 0,
+      "redirected": 1
+    },
+    {
+      "agent": 6,
+      "kind": "http",
+      "latency": 0.4006162080040667,
+      "rc": 0,
+      "port": 60098,
+      "retry": 0,
+      "redirected": 1
+    },
+    {
+      "agent": 7,
+      "kind": "http",
+      "latency": 0.4228615830070339,
+      "rc": 0,
+      "port": 60099,
+      "retry": 0,
+      "redirected": 1
+    }
+  ],
+  "stop": "",
+  "before": {
+    "swap": "total = 14336.00M  used = 13154.44M  free = 1181.56M  (encrypted)",
+    "pressure": 2
+  },
+  "after": {
+    "swap": "total = 14336.00M  used = 13154.44M  free = 1181.56M  (encrypted)",
+    "pressure": 2
+  },
+  "rss": 1.42022705078125,
+  "swap0": 12.84613037109375,
+  "swap": 12.84613037109375,
+  "pressure": 2.0,
+  "p95": 3.6790999999999996,
+  "p99": 4.530129999999993,
+  "probes": 608,
+  "stalls": 0,
+  "retries": 0,
+  "redirected": 7,
+  "pageins": 12062,
+  "pageouts": 133,
+  "swapins": 69,
+  "swapouts": 0,
+  "growth": 0.0
+}

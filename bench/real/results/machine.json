@@ -1,0 +1,125 @@
+{
+  "model": "Apple M3 Pro",
+  "cores": 11,
+  "ram": 19327352832,
+  "system": "macOS-26.6.2-arm64-arm-64bit",
+  "page": 16384,
+  "versions": {
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "node": "v22.23.4",
+    "tsc": "Version 5.5.4",
+    "pytest": "pytest 8.3.3"
+  },
+  "python": "3.12.8",
+  "sources": {
+    "cargo": [
+      "https://static.crates.io/crates/regex/regex-1.13.2.crate",
+      "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
+    ],
+    "tsc": [
+      "https://codeload.github.com/colinhacks/zod/tar.gz/refs/tags/v3.23.8",
+      "ecd3ac7eb5bac88202b1146c308c8bbd48e63fc64d6d7f14b5577dde5da02c48"
+    ],
+    "pytest": [
+      "https://files.pythonhosted.org/packages/source/p/packaging/packaging-24.2.tar.gz",
+      "c228a6dc5e932d346bc5739379109d49e8853dd8223571c7c5b55260edc0b97f"
+    ]
+  },
+  "start": {
+    "swap": "total = 14336.00M  used = 13154.44M  free = 1181.56M  (encrypted)",
+    "pressure": 2
+  },
+  "plan": [
+    [
+      1,
+      6,
+      "fixed:2"
+    ],
+    [
+      1,
+      6,
+      "adaptive"
+    ],
+    [
+      1,
+      6,
+      "unscheduled"
+    ],
+    [
+      1,
+      8,
+      "adaptive"
+    ],
+    [
+      1,
+      8,
+      "fixed:2"
+    ],
+    [
+      1,
+      8,
+      "unscheduled"
+    ],
+    [
+      2,
+      6,
+      "fixed:2"
+    ],
+    [
+      2,
+      6,
+      "unscheduled"
+    ],
+    [
+      2,
+      6,
+      "adaptive"
+    ],
+    [
+      2,
+      8,
+      "adaptive"
+    ],
+    [
+      2,
+      8,
+      "fixed:2"
+    ],
+    [
+      2,
+      8,
+      "unscheduled"
+    ],
+    [
+      3,
+      6,
+      "unscheduled"
+    ],
+    [
+      3,
+      6,
+      "fixed:2"
+    ],
+    [
+      3,
+      6,
+      "adaptive"
+    ],
+    [
+      3,
+      8,
+      "fixed:2"
+    ],
+    [
+      3,
+      8,
+      "unscheduled"
+    ],
+    [
+      3,
+      8,
+      "adaptive"
+    ]
+  ]
+}
