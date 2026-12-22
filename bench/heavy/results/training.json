@@ -1,0 +1,56 @@
+{
+  "tag": "training",
+  "rep": 0,
+  "n": 1,
+  "mode": "adaptive",
+  "wall": 5.512263042008271,
+  "stop": "",
+  "before": {
+    "swap": "total = 12288.00M  used = 11909.06M  free = 378.94M  (encrypted)",
+    "pressure": 1
+  },
+  "after": {
+    "swap": "total = 12288.00M  used = 11893.06M  free = 394.94M  (encrypted)",
+    "pressure": 2
+  },
+  "jobs": [
+    {
+      "agent": 0,
+      "rc": 0,
+      "latency": 5.512057042011293,
+      "error": "",
+      "pid": 73757,
+      "seed": 1,
+      "started": 734313.783979,
+      "duration": 5.472212,
+      "pack_s": 4.69195,
+      "restore_s": 0.751962,
+      "cpu_s": 15.796037,
+      "maxrss": 1830518784,
+      "zip_bytes": 368757219,
+      "zlib": "1.2.12"
+    }
+  ],
+  "completed": 1,
+  "never_started": [],
+  "concurrency": 1,
+  "stops": 0,
+  "probes": 242,
+  "p95": 3.9659999999999975,
+  "p99": 7.055300000000001,
+  "stall100": 0,
+  "gap250": 0,
+  "maxgap": 0.03761000000000081,
+  "maxprobe": 16.333,
+  "killed": 0,
+  "rss": 1.7054595947265625,
+  "swap0": 11.62213134765625,
+  "swap": 11.62213134765625,
+  "pressure": 2.0,
+  "pageins": 1669,
+  "pageouts": 35,
+  "swapins": 721,
+  "swapouts": 0,
+  "growth": 0.0,
+  "cpu": 2.865617420580325
+}

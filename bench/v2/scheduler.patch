@@ -1,0 +1,206 @@
+--- a/arbiter.c
++++ b/arbiter.c
+@@ -40,7 +40,9 @@
+ typedef struct {
+     int fd, state, skips;
+     size_t bytes;
+-    double entered, began, resume;
++    double entered, began, resume, registered, stable_since;
++    uint64_t predicted, live, observed, anchor;
++    bool cold;
+     Request input, req;
+     Reply grant;
+ } Job;
+@@ -101,22 +103,67 @@
+     p->rss = d->rss > p->rss ? d->rss : .9*p->rss + .1*d->rss;
+     database(true, -1);
+ }
++enum { BUFFER_MIB = 64 };
++static int charge(uint64_t predicted, uint64_t live) {
++    uint64_t delta = predicted > live ? predicted-live : 0;
++    return BUFFER_MIB + (int)((delta+MIB-1)/MIB);
++}
+ static void cost(Job *j) {
+     int w = j->req.weight;
+-    int ram = w == 4 ? 768 : w == 2 ? 320 : 96;
+     Profile *p = profile(j->req.profile, false);
+-    if (p && p->wall > .01) {
++    j->cold = !p || p->wall <= .01 || p->rss <= 0;
++    if (j->cold) {
++        j->predicted = (w == 4 ? 2048 : w == 2 ? 512 : 192) * MIB;
++    } else {
+         double ratio = p->cpu / p->wall;
+         w = ratio > host.cores ? host.cores : (int)(ratio + .8);
+         if (w < 1) w = 1;
+-        ram = 64 + (int)(1.4 * p->rss / MIB);
+-    }
+-    j->grant.weight = w; j->grant.ram = ram;
++        j->predicted = (uint64_t)p->rss;
++    }
++    j->grant.weight = w;
++    j->grant.ram = charge(j->predicted,0);
++}
++// Bounded walk. Missing children give less credit, never reuse a stale reading.
++static uint64_t live_tree(pid_t pid, int depth) {
++    struct proc_taskinfo info;
++    if (pid <= 1 || !depth ||
++        proc_pidinfo(pid,PROC_PIDTASKINFO,0,&info,sizeof info) != sizeof info) return 0;
++    uint64_t rss = info.pti_resident_size;
++    pid_t children[128] = {0};
++    int n = proc_listchildpids(pid,children,sizeof children);
++    for (int i=0; i<n && i<128 && children[i]>1; i++)
++        rss += live_tree(children[i],depth-1);
++    return rss;
++}
++static void observe(Job *j, uint64_t live, double t) {
++    j->live = live;
++    if (live > j->observed) j->observed = live;
++    uint64_t diff = live > j->anchor ? live-j->anchor : j->anchor-live;
++    if (!live || !j->stable_since || diff > 8*MIB) {
++        j->stable_since = live ? t : 0;
++        j->anchor = live;
++    }
++}
++static int remaining(const Job *j, double t) {
++    // Credit nothing before START, on a failed reading, or during the ramp.
++    uint64_t peak = j->predicted;
++    if (j->observed > peak) peak = j->observed;
++    if (!j->registered || t-j->registered < .250 || !j->live)
++        return charge(peak,0);
++    if (j->cold && j->stable_since && t-j->stable_since >= .5) {
++        // Trim a prior only after an RSS plateau. Restore it on renewed growth.
++        uint64_t estimate = j->observed + j->observed/4;
++        if (estimate < peak/2) estimate = peak/2;
++        if (estimate < peak) peak = estimate;
++    }
++    return charge(peak,j->live);
+ }
+ static void headroom(void) {
+     static Sample prev;
+     static double last;
+     double t = now();
++    EACH(j) if (j->state == RUNNING)
++        observe(j,live_tree(j->req.pid,12),t);
+     host = sample();
+     if (!last || t-last >= .08) {
+         if (last) {
+@@ -191,8 +238,9 @@
+ }
+ static void schedule(void) {
+     int active = 0, cpu = 0, ram = 0;
++    double t = now();
+     EACH(j) if (j->state == RUNNING) {
+-        active++; cpu += j->grant.weight; ram += j->grant.ram;
++        active++; cpu += j->grant.weight; ram += remaining(j,t);
+     }
+     preempt(active);
+     if (host.pressure >= 4 || swap_rate > 64) return;
+@@ -230,13 +278,14 @@
+ static void snapshot(int fd) {
+     dprintf(fd, "arbiter   CPU %.0f%%  budget %d/%d   RAM est. %llu MiB   pressure %d   swap %llu MiB  out %.1f MiB/s   stops %d  merged %d\n",
+             busy*100, budget, host.cores, host.available/MIB, host.pressure, host.swap/MIB, swap_rate, stops, merges);
+-    dprintf(fd, "STATE      PID   PORT  CPU   MiB    WAIT     RUN  AGENT     COMMAND\n");
++    dprintf(fd, "STATE      PID   PORT  CPU  PEAK   RSS  HELD    WAIT     RUN  AGENT     COMMAND\n");
+     double t = now();
+     EACH(j) if (j->state >= QUEUED) {
+         bool run = j->state == RUNNING;
+-        dprintf(fd, "%-7s %6d  %5d   %2d %5d %6.2fs %6.2fs  %08x  %s\n",
++        dprintf(fd, "%-7s %6d  %5d   %2d %5llu %5llu %5d %6.2fs %6.2fs  %08x  %s\n",
+                 j->resume ? "paused" : run ? "running" : j->state == FOLLOW ? "joined" : "queued",
+-                j->req.pid, j->grant.port, j->grant.weight, j->grant.ram,
++                j->req.pid, j->grant.port, j->grant.weight, j->predicted/MIB, j->live/MIB,
++                run ? remaining(j,t) : j->grant.ram,
+                 (run ? j->began : t)-j->entered, run ? t-j->began : 0,
+                 (unsigned)j->req.agent, j->req.name);
+     }
+@@ -271,10 +320,11 @@
+         if (r->op == STATS) database(true, j->fd);
+         if (r->op == PING) reply(j, 0);
+     } else if (j->state == RUNNING && r->op == START && r->pid > 1 && !j->req.pid) {
+-        j->req.pid = r->pid;
++        j->req.pid = r->pid; j->registered = now();
+         if (reply(j, 0)) return;
+     } else if (j->state == RUNNING && r->op == DONE) {
+         j->req.pid = 0;
++        if (j->observed > r->rss) r->rss = j->observed;
+         learn(&j->req, r);
+         release(j, r->status); return;
+     }
+--- a/tests/policy.c
++++ b/tests/policy.c
+@@ -45,10 +45,42 @@
+     host.pressure=1;
+     *profile(1,true) = (Profile){.key=1,.count=3,.wall=2,.cpu=1.2,.rss=100*MIB};
+     schedule();
+-    assert(j->state==RUNNING && j->grant.weight==1 && j->grant.ram==204);
++    assert(j->state==RUNNING && j->grant.weight==1 && j->grant.ram==164);
+     memory=250;
+     enqueue(1,1,2); schedule();
+     assert(jobs[1].state==QUEUED);
+     finish(0); finish(1);
++    // At steady state the first process has already consumed 100 MiB of
++    // real RAM. 320 MiB still available fits its 64 MiB pad + a 256 MiB job.
++    memory=320; budget=3;
++    j=enqueue(0,1,1); schedule();
++    double t=now();
++    j->registered=t;
++    observe(j,100*MIB,t);
++    Job *next=enqueue(1,1,2);
++    assert(remaining(j,t+.249)==164);
++    schedule();
++    assert(next->state==QUEUED);
++    assert(remaining(j,t+.250)==64);
++    j->registered=t-.3;
++    schedule();
++    assert(next->state==RUNNING);
++    observe(j,60*MIB,t+1);
++    assert(remaining(j,t+1)==104);
++    observe(j,0,t+2);
++    assert(remaining(j,t+2)==164);
++    finish(0); finish(1);
++
++    Job cold={.req={.profile=4444,.weight=4},.registered=1};
++    cost(&cold);
++    assert(cold.cold && remaining(&cold,1)==2112);
++    observe(&cold,200*MIB,1.1);
++    assert(remaining(&cold,1.249)==2112);
++    assert(remaining(&cold,1.4)==1912);
++    observe(&cold,201*MIB,1.7);
++    assert(remaining(&cold,1.7)==887);
++    observe(&cold,400*MIB,1.8);
++    assert(remaining(&cold,1.8)==1712);
++    puts("policy: steady RSS, ramp, missing readings and cold stabilization passed");
+     puts("policy: bounded bypass, agent fairness, critical pressure, profiling and RAM passed");
+ }
+--- a/tests/test.py
++++ b/tests/test.py
+@@ -3,6 +3,7 @@
+ import signal
+ import subprocess as sp
+ import tempfile
++import sys
+ import time
+ import unittest
+ 
+@@ -37,6 +38,21 @@
+         return p
+     def top(self):
+         return self.cli('top','--once')
++    def test_live_tree_delta(self):
++        # The registered shell owns little memory. The separately spawned
++        # Python child must be included in the live measurement.
++        (self.root/'hold.py').write_text(
++            "from pathlib import Path\nimport time\nx=bytearray(b'x' * (48*2**20))\n"
++            "Path('ready').touch()\ntime.sleep(2)\n")
++        p = self.launch(f'"{sys.executable}" hold.py & wait')
++        until(lambda: (self.root/'ready').exists())
++        time.sleep(.30)
++        row = next(x.split() for x in self.top().splitlines() if x.startswith('running'))
++        peak,rss,held = map(int,row[4:7])
++        self.assertGreaterEqual(rss,45)
++        self.assertLess(held,peak+64)
++        self.assertGreaterEqual(held,64)
++        self.assertEqual(p.wait(timeout=4),0)
+     def test_kill_wrapper(self):
+         p = self.launch('echo "$$ $PORT $TMPDIR $ARBITER_SOCKET" > first; exec sleep 30','--lock=db')
+         until(lambda: (self.root/'first').exists())

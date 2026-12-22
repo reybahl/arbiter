@@ -1,0 +1,14 @@
+{
+  "model": "Apple M3 Pro",
+  "system": "macOS-26.6.2-arm64-arm-64bit",
+  "cores": 11,
+  "ram": 19327352832,
+  "page": 16384,
+  "node": "v22.23.4",
+  "typescript": "Version 5.5.4",
+  "trials": 3,
+  "start": {
+    "swap": "total = 13312.00M  used = 12297.00M  free = 1015.00M  (encrypted)",
+    "pressure": 1
+  }
+}

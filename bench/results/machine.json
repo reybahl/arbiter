@@ -1,0 +1,12 @@
+{
+  "machine": "Apple M3 Pro",
+  "system": "macOS-26.6.2-arm64-arm-64bit",
+  "cores": 11,
+  "ram": "19327352832",
+  "pagesize": 16384,
+  "python": "3.12.8",
+  "tsc": "Version 5.5.4",
+  "node": "v22.23.4",
+  "cc": "Apple clang version 17.0.0 (clang-1700.6.3.2)",
+  "trials": 7
+}

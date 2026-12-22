@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="680" viewBox="0 0 1340 680" role="img" aria-labelledby="title desc">
+<title id="title">Heavy test workload under macOS memory pressure</title>
+<desc id="desc">Each point represents a batch. Red crosses show the observed windows for cancelled batches, whose times are not makespans.</desc>
+<rect width="1340" height="680" rx="12" fill="#fafbfc"/>
+<g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="36" y="49" fill="#112c40" font-size="31" font-weight="700" text-anchor="start">Heavy jobs under memory pressure</text>
+<text x="36" y="80" fill="#536879" font-size="17" font-weight="400" text-anchor="start">Apple M3 Pro   /   11 cores   /   18 GiB    •    Three-thread zlib tests</text>
+<circle cx="913.0" cy="45.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="928" y="50" fill="#112c40" font-size="15" font-weight="500" text-anchor="start">Completed batch</text>
+<path d="M1097.0 42.0L1103.0 48.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1097.0 48.0L1103.0 42.0" stroke="#b63427" stroke-width="2"/>
+<text x="1114" y="50" fill="#b63427" font-size="15" font-weight="500" text-anchor="start">Stopped by watchdog</text>
+<text x="1304" y="80" fill="#536879" font-size="15" font-weight="400" text-anchor="end">Each mark is one trial. Lower is better.</text>
+<text x="35" y="129" fill="#112c40" font-size="16" font-weight="600" text-anchor="start">Policy</text>
+<text x="230" y="129" fill="#112c40" font-size="16" font-weight="600" text-anchor="middle">Done</text>
+<text x="298" y="129" fill="#112c40" font-size="16" font-weight="600" text-anchor="start">Finish time · s</text>
+<text x="555" y="129" fill="#112c40" font-size="16" font-weight="600" text-anchor="start">Peak swap rise · GiB</text>
+<text x="812" y="129" fill="#112c40" font-size="16" font-weight="600" text-anchor="start">Probe p95 · ms</text>
+<text x="1069" y="129" fill="#112c40" font-size="16" font-weight="600" text-anchor="start">Probe p99 · ms</text>
+<path d="M35.0 146.0L1304.0 146.0" stroke="#dae2e8" stroke-width="1"/>
+<text x="35" y="171" fill="#536879" font-size="14" font-weight="700" text-anchor="start">6 AGENTS</text>
+<text x="35" y="206" fill="#496080" font-size="16" font-weight="600" text-anchor="start">Unscheduled</text>
+<text x="230" y="206" fill="#b63427" font-size="15" font-weight="600" text-anchor="middle">0/2</text>
+<path d="M298.0 201.0L443.0 201.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 197.0L298.0 205.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M343.5 194.0L349.5 200.0" stroke="#b63427" stroke-width="2"/>
+<path d="M343.5 200.0L349.5 194.0" stroke="#b63427" stroke-width="2"/>
+<path d="M362.8 202.0L368.8 208.0" stroke="#b63427" stroke-width="2"/>
+<path d="M362.8 208.0L368.8 202.0" stroke="#b63427" stroke-width="2"/>
+<text x="518" y="206" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">DNF</text>
+<path d="M555.0 201.0L700.0 201.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 197.0L555.0 205.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M697.0 194.0L703.0 200.0" stroke="#b63427" stroke-width="2"/>
+<path d="M697.0 200.0L703.0 194.0" stroke="#b63427" stroke-width="2"/>
+<path d="M680.2 202.0L686.2 208.0" stroke="#b63427" stroke-width="2"/>
+<path d="M680.2 208.0L686.2 202.0" stroke="#b63427" stroke-width="2"/>
+<text x="775" y="206" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">3.53*</text>
+<path d="M812.0 201.0L957.0 201.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 197.0L812.0 205.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M943.2 194.0L949.2 200.0" stroke="#b63427" stroke-width="2"/>
+<path d="M943.2 200.0L949.2 194.0" stroke="#b63427" stroke-width="2"/>
+<path d="M913.2 202.0L919.2 208.0" stroke="#b63427" stroke-width="2"/>
+<path d="M913.2 208.0L919.2 202.0" stroke="#b63427" stroke-width="2"/>
+<text x="1032" y="206" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">22.39*</text>
+<path d="M1069.0 201.0L1214.0 201.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 197.0L1069.0 205.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M1154.6 194.0L1160.6 200.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1154.6 200.0L1160.6 194.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1179.5 202.0L1185.5 208.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1179.5 208.0L1185.5 202.0" stroke="#b63427" stroke-width="2"/>
+<text x="1289" y="206" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">44.56*</text>
+<text x="35" y="246" fill="#7354a5" font-size="16" font-weight="600" text-anchor="start">Fixed N=2</text>
+<text x="230" y="246" fill="#112c40" font-size="15" font-weight="600" text-anchor="middle">3/3</text>
+<path d="M298.0 241.0L443.0 241.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 237.0L298.0 245.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="363.3" cy="233.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="362.9" cy="241.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="360.8" cy="249.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="518" y="246" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">18.60</text>
+<path d="M555.0 241.0L700.0 241.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 237.0L555.0 245.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="582.1" cy="233.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="241.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="249.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="775" y="246" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">0.00</text>
+<path d="M812.0 241.0L957.0 241.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 237.0L812.0 245.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="837.9" cy="233.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="843.7" cy="241.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="837.2" cy="249.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="1032" y="246" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">4.87</text>
+<path d="M1069.0 241.0L1214.0 241.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 237.0L1069.0 245.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="1093.3" cy="233.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="1094.2" cy="241.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="1089.4" cy="249.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="1289" y="246" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">10.73</text>
+<text x="35" y="286" fill="#007668" font-size="16" font-weight="600" text-anchor="start">Adaptive</text>
+<text x="230" y="286" fill="#112c40" font-size="15" font-weight="600" text-anchor="middle">3/3</text>
+<path d="M298.0 281.0L443.0 281.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 277.0L298.0 285.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="417.3" cy="273.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="393.7" cy="281.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="408.6" cy="289.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="518" y="286" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">31.71</text>
+<path d="M555.0 281.0L700.0 281.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 277.0L555.0 285.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="555.0" cy="273.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="281.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="289.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="775" y="286" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">0.00</text>
+<path d="M812.0 281.0L957.0 281.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 277.0L812.0 285.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="830.5" cy="273.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="828.4" cy="281.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="821.7" cy="289.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="1032" y="286" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">3.09</text>
+<path d="M1069.0 281.0L1214.0 281.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 277.0L1069.0 285.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="1091.3" cy="273.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="1080.7" cy="281.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="1075.3" cy="289.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="1289" y="286" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">5.18</text>
+<text x="35" y="326" fill="#be6300" font-size="16" font-weight="600" text-anchor="start">Adaptive + STOP</text>
+<text x="230" y="326" fill="#112c40" font-size="15" font-weight="600" text-anchor="middle">3/3</text>
+<path d="M298.0 321.0L443.0 321.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 317.0L298.0 325.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="392.1" cy="313.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="394.4" cy="321.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="408.5" cy="329.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="518" y="326" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">27.63</text>
+<path d="M555.0 321.0L700.0 321.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 317.0L555.0 325.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="555.0" cy="313.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="321.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="329.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="775" y="326" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">0.00</text>
+<path d="M812.0 321.0L957.0 321.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 317.0L812.0 325.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="827.4" cy="313.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="826.7" cy="321.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="824.0" cy="329.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="1032" y="326" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">2.76</text>
+<path d="M1069.0 321.0L1214.0 321.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 317.0L1069.0 325.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="1084.2" cy="313.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="1080.0" cy="321.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="1077.5" cy="329.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="1289" y="326" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">4.85</text>
+<path d="M35.0 348.0L1304.0 348.0" stroke="#dae2e8" stroke-width="1"/>
+<text x="35" y="384" fill="#536879" font-size="14" font-weight="700" text-anchor="start">8 AGENTS</text>
+<text x="35" y="419" fill="#496080" font-size="16" font-weight="600" text-anchor="start">Unscheduled</text>
+<text x="230" y="419" fill="#b63427" font-size="15" font-weight="600" text-anchor="middle">0/2</text>
+<path d="M298.0 414.0L443.0 414.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 410.0L298.0 418.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M358.7 407.0L364.7 413.0" stroke="#b63427" stroke-width="2"/>
+<path d="M358.7 413.0L364.7 407.0" stroke="#b63427" stroke-width="2"/>
+<path d="M366.1 415.0L372.1 421.0" stroke="#b63427" stroke-width="2"/>
+<path d="M366.1 421.0L372.1 415.0" stroke="#b63427" stroke-width="2"/>
+<text x="518" y="419" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">DNF</text>
+<path d="M555.0 414.0L700.0 414.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 410.0L555.0 418.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M670.1 407.0L676.1 413.0" stroke="#b63427" stroke-width="2"/>
+<path d="M670.1 413.0L676.1 407.0" stroke="#b63427" stroke-width="2"/>
+<path d="M676.1 415.0L682.1 421.0" stroke="#b63427" stroke-width="2"/>
+<path d="M676.1 421.0L682.1 415.0" stroke="#b63427" stroke-width="2"/>
+<text x="775" y="419" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">3.13*</text>
+<path d="M812.0 414.0L957.0 414.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 410.0L812.0 418.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M954.0 407.0L960.0 413.0" stroke="#b63427" stroke-width="2"/>
+<path d="M954.0 413.0L960.0 407.0" stroke="#b63427" stroke-width="2"/>
+<path d="M953.1 415.0L959.1 421.0" stroke="#b63427" stroke-width="2"/>
+<path d="M953.1 421.0L959.1 415.0" stroke="#b63427" stroke-width="2"/>
+<text x="1032" y="419" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">27.16*</text>
+<path d="M1069.0 414.0L1214.0 414.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 410.0L1069.0 418.0" stroke="#dae2e8" stroke-width="1"/>
+<path d="M1182.6 407.0L1188.6 413.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1182.6 413.0L1188.6 407.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1211.0 415.0L1217.0 421.0" stroke="#b63427" stroke-width="2"/>
+<path d="M1211.0 421.0L1217.0 415.0" stroke="#b63427" stroke-width="2"/>
+<text x="1289" y="419" fill="#b63427" font-size="16" font-weight="600" text-anchor="end">57.68*</text>
+<text x="35" y="459" fill="#7354a5" font-size="16" font-weight="600" text-anchor="start">Fixed N=2</text>
+<text x="230" y="459" fill="#112c40" font-size="15" font-weight="600" text-anchor="middle">3/3</text>
+<path d="M298.0 454.0L443.0 454.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 450.0L298.0 458.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="380.2" cy="446.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="381.7" cy="454.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="383.6" cy="462.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="518" y="459" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">23.99</text>
+<path d="M555.0 454.0L700.0 454.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 450.0L555.0 458.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="555.0" cy="446.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="454.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="462.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="775" y="459" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">0.00</text>
+<path d="M812.0 454.0L957.0 454.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 450.0L812.0 458.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="840.0" cy="446.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="841.0" cy="454.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="832.7" cy="462.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="1032" y="459" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">5.26</text>
+<path d="M1069.0 454.0L1214.0 454.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 450.0L1069.0 458.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="1092.7" cy="446.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="1092.0" cy="454.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<circle cx="1093.9" cy="462.0" r="3.7" fill="#7354a5" stroke="white" stroke-width=".6"/>
+<text x="1289" y="459" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">10.47</text>
+<text x="35" y="499" fill="#007668" font-size="16" font-weight="600" text-anchor="start">Adaptive</text>
+<text x="230" y="499" fill="#112c40" font-size="15" font-weight="600" text-anchor="middle">3/3</text>
+<path d="M298.0 494.0L443.0 494.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 490.0L298.0 498.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="397.3" cy="486.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="430.7" cy="494.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="442.8" cy="502.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="518" y="499" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">38.02</text>
+<path d="M555.0 494.0L700.0 494.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 490.0L555.0 498.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="555.0" cy="486.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="494.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="502.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="775" y="499" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">0.00</text>
+<path d="M812.0 494.0L957.0 494.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 490.0L812.0 498.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="832.5" cy="486.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="826.0" cy="494.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="820.3" cy="502.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="1032" y="499" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">2.63</text>
+<path d="M1069.0 494.0L1214.0 494.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 490.0L1069.0 498.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="1089.4" cy="486.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="1077.7" cy="494.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<circle cx="1073.4" cy="502.0" r="3.7" fill="#007668" stroke="white" stroke-width=".6"/>
+<text x="1289" y="499" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">3.83</text>
+<text x="35" y="539" fill="#be6300" font-size="16" font-weight="600" text-anchor="start">Adaptive + STOP</text>
+<text x="230" y="539" fill="#112c40" font-size="15" font-weight="600" text-anchor="middle">3/3</text>
+<path d="M298.0 534.0L443.0 534.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M298.0 530.0L298.0 538.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="381.7" cy="526.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="432.5" cy="534.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="443.0" cy="542.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="518" y="539" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">38.56</text>
+<path d="M555.0 534.0L700.0 534.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M555.0 530.0L555.0 538.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="555.0" cy="526.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="534.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="555.0" cy="542.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="775" y="539" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">0.00</text>
+<path d="M812.0 534.0L957.0 534.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M812.0 530.0L812.0 538.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="828.0" cy="526.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="826.9" cy="534.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="820.9" cy="542.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="1032" y="539" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">2.79</text>
+<path d="M1069.0 534.0L1214.0 534.0" stroke="#d4dee5" stroke-width="1.3"/>
+<path d="M1069.0 530.0L1069.0 538.0" stroke="#dae2e8" stroke-width="1"/>
+<circle cx="1089.4" cy="526.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="1078.6" cy="534.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<circle cx="1075.1" cy="542.0" r="3.7" fill="#be6300" stroke="white" stroke-width=".6"/>
+<text x="1289" y="539" fill="#112c40" font-size="16" font-weight="600" text-anchor="end">4.23</text>
+<path d="M35.0 561.0L1304.0 561.0" stroke="#dae2e8" stroke-width="1"/>
+<text x="35" y="601" fill="#112c40" font-size="15" font-weight="500" text-anchor="start">Numbers are medians of completed batches. DNF means no batch finished. An asterisk marks the median of interrupted windows.</text>
+<text x="35" y="627" fill="#536879" font-size="15" font-weight="400" text-anchor="start">Red crosses in the first column show time to cancellation. Swap rise is relative to each start and includes other apps.</text>
+<text x="35" y="653" fill="#536879" font-size="15" font-weight="400" text-anchor="start">The foreground probe launches /usr/bin/true. STOP enables optional preemption when multiple jobs overlap and pressure is high.</text>
+</g></svg>

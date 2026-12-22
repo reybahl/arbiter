@@ -1,0 +1,17 @@
+{
+  "model": "Apple M3 Pro",
+  "system": "macOS-26.6.2-arm64-arm-64bit",
+  "cores": 11,
+  "ram": 19327352832,
+  "page": 16384,
+  "trials": 3,
+  "command": [
+    "roundtrip",
+    "232",
+    "4"
+  ],
+  "start": {
+    "swap": "total = 12288.00M  used = 11925.06M  free = 362.94M  (encrypted)",
+    "pressure": 1
+  }
+}
