@@ -95,6 +95,6 @@ A gate keeps the command from executing before PID registration. The wrapper own
 
 `arbiter update --check` builds the latest published stable release in a temporary directory and compares the resulting bytes against the installed executable. A different compiler can produce a different build even at the same version. `arbiter update` performs the same check and atomically replaces the binary when it differs. A missing release, download or build failure leaves the installed executable intact; it never silently falls back to main.
 
-Set `ARBITER_VERSION=v0.3.0` for a pinned release or `ARBITER_VERSION=main` for a development build. This setting applies to the invocation, not future updates. Pinned source must report the requested version before it can replace an installation. See the [release process](releases.md) for stable install URLs and publishing steps.
+Set `ARBITER_VERSION=v0.3.0` for a pinned release or `ARBITER_VERSION=main` for a development build. This setting applies to the invocation, not future updates. Pinned source must report the requested version before it can replace an installation.
 
 The target is the running executable in its original bin directory, including custom prefixes. There is no automatic background download. The current daemon can finish its jobs. Once it exits after idle, the next client starts the updated version. Close any open dashboard to allow idle shutdown. For a Git checkout, use `git pull --ff-only` and `make install`. For a Homebrew-managed copy, use `brew upgrade arbiter`.

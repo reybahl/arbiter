@@ -134,7 +134,7 @@ static void cost(Job *j) {
         if (j->req.rss>=128*MIB) {
             j->predicted=j->req.rss;
             j->cold=false;
-        } else j->predicted = (w == 4 ? 2048 : w == 2 ? 512 : 192) * MIB;
+        } else j->predicted = (w == 4 ? 1024 : w == 2 ? 384 : 128) * MIB;
     } else {
         double ratio = p->cpu / p->wall;
         if (!isfinite(ratio) || ratio < 0) ratio = 0;
@@ -175,7 +175,7 @@ static int remaining(const Job *j, double t) {
     if (j->cold && j->stable_since && t-j->stable_since >= .5) {
         // Trim a prior only after an RSS plateau. Restore it on renewed growth.
         uint64_t estimate = j->observed + j->observed/4;
-        if (estimate < peak/2) estimate = peak/2;
+        if (estimate < 256*MIB) estimate = 256*MIB;
         if (estimate < peak) peak = estimate;
     }
     return charge(peak,j->live);
@@ -201,7 +201,8 @@ static void headroom(void) {
     budget = host.cores > 2 ? host.cores-1 : 1;
     if (busy > .90) budget = (budget+1)/2;
     memory = (int)(host.available / MIB) - 384;
-    if (host.pressure > 1 || swap_rate > 8) memory /= 2;
+    if (swap_rate > 8) memory /= 2;
+    else if (host.pressure > 1 && memory > 0) memory = memory * 3 / 4;
     if (host.pressure >= 4 || swap_rate > 64) memory = 0;
 }
 static int port(int preferred) {
@@ -211,6 +212,8 @@ static int port(int preferred) {
         if (!busy_port) {
             int fd=socket(AF_INET,SOCK_STREAM,0);
             if (fd<0) return -1;
+            int reuse=1;
+            setsockopt(fd,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof reuse);
             struct sockaddr_in a={.sin_family=AF_INET,.sin_addr.s_addr=htonl(INADDR_LOOPBACK),
                                   .sin_port=htons((uint16_t)preferred)};
             int err=bind(fd,(void *)&a,sizeof a) ? errno : 0;

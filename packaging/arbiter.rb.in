@@ -1,4 +1,4 @@
-# Filled by the release workflow. Copy into a Homebrew tap when ready.
+# Homebrew formula template filled by the release workflow.
 class Arbiter < Formula
   desc "Coordinate local builds and checks across coding agents"
   homepage "https://github.com/reybahl/arbiter"

@@ -82,14 +82,14 @@ int main(void) {
 
     Job cold={.req={.profile=4444,.weight=4},.registered=1};
     cost(&cold);
-    assert(cold.cold && remaining(&cold,1)==2112);
+    assert(cold.cold && remaining(&cold,1)==1088);
     observe(&cold,200*MIB,1.1);
-    assert(remaining(&cold,1.249)==2112);
-    assert(remaining(&cold,1.4)==1912);
+    assert(remaining(&cold,1.249)==1088);
+    assert(remaining(&cold,1.4)==888);
     observe(&cold,201*MIB,1.7);
-    assert(remaining(&cold,1.7)==887);
+    assert(remaining(&cold,1.7)==119);
     observe(&cold,400*MIB,1.8);
-    assert(remaining(&cold,1.8)==1712);
+    assert(remaining(&cold,1.8)==688);
 
     // Huge predictions must saturate instead of wrapping/overflowing int.
     assert(charge(UINT64_MAX,0)==INT_MAX);

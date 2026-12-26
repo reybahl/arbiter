@@ -4,6 +4,5 @@ __pycache__/
 .DS_Store
 /tests/policy
 
-# local delivery archives
 /arbiter-*.zip
 /bench/real/results-*/

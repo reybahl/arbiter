@@ -2,7 +2,7 @@
 
 **A shared build queue for Claude Code, Codex and OpenCode on macOS (Apple Silicon).**
 
-Eight Git worktrees still share one Mac. Arbiter learns how much CPU and memory your commands use, lets small checks run while big builds wait, and leases ports to dev servers.
+Eight Git worktrees still share one Mac. Arbiter learns how much CPU and memory your commands use, lets small checks run while big builds wait, and leases ports to dev servers. Built for memory-tight Macs (16–24 GiB) running 4–8 parallel worktrees where swap pressure, UI stalls and cache races hurt more than raw batch speed.
 
 [![Eight workspaces on an M3 Pro. Starting everything at once peaked at 1,997 MiB of workload RSS. Adaptive scheduling peaked at 1,368 MiB.](bench/real/results/memory.svg)](bench/real/results/SUMMARY.md)
 
@@ -37,7 +37,7 @@ Without a terminal the installer defaults to binary only. Replace `| sh` above w
 
 From a checkout or extracted source ZIP, use `./install.sh` to build that revision offline. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Run `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
 
-Run `arbiter update --check` to compare with the latest stable release, `arbiter update` to upgrade in place, or `arbiter hook install` to reopen the picker. Updates keep your hooks and learned profiles. Set `ARBITER_VERSION=v0.3.0` to pin a version, or `ARBITER_VERSION=main` to opt into development builds. [Full command reference](docs/usage.md) · [Release process](docs/releases.md)
+Run `arbiter update --check` to compare with the latest stable release, `arbiter update` to upgrade in place, or `arbiter hook install` to reopen the picker. Updates keep your hooks and learned profiles. Set `ARBITER_VERSION=v0.3.0` to pin a version, or `ARBITER_VERSION=main` to opt into development builds. [Full command reference](docs/usage.md)
 
 </details>
 
@@ -55,7 +55,7 @@ When eight servers requested port 3000 at once, one got it. The other seven hit 
 
 [![In the six- and eight-workspace trials combined, 36 of 42 server starts needed a retry without scheduling. Neither Arbiter policy needed a retry.](bench/real/results/ports.svg)](bench/real/results/SUMMARY.md#completion-and-collisions)
 
-Both scheduled policies recorded **zero retries**. Arbiter checks the preferred port before launch and passes an alternative through `PORT` when it’s busy. Your server must read that variable. All servers eventually started, including those that retried.
+Both scheduled policies recorded **zero retries**. Arbiter checks the preferred port before launch and passes an alternative through `PORT` when it’s busy. Preferred-port leasing is explicit (`arbiter run --port=3000 -- ...`) and requires your server to read `PORT`; automatic hooks exclude long-lived `* dev` commands and handle CPU/RAM scheduling and shared-cache locks instead. All servers eventually started, including those that retried.
 
 ## How it works
 
@@ -95,7 +95,7 @@ Automatic selection chooses which commands to schedule. Set `ARBITER_POLICY` to 
 
 ### What changed with eight workspaces?
 
-With adaptive scheduling, the median TypeScript or pytest result came back in **1.30 seconds instead of 7.04** with a two-job cap. That’s **81% less waiting** for a typical check, including time in the queue.
+With adaptive scheduling, the median TypeScript or pytest result came back in **1.30 seconds instead of 7.04** with a two-job cap (`fixed:2`). That’s **81% less waiting** than a two-job cap, including time in the queue. Compared with running unscheduled, median checks were **39% faster** (`1.30 s` vs `2.13 s`), the slowest check was slightly slower (`2.48 s` vs `2.23 s`), and the full batch took **55% longer** (`13.62 s` vs `8.78 s`). At six workspaces, unscheduled beat adaptive on both check and batch latency.
 
 [![Six and eight workspaces compared by check latency, foreground launch time, peak memory and total batch time. Adaptive returned checks fastest at eight workspaces. The two-job cap had the lowest foreground p99.](bench/real/results/comparison.svg)](bench/real/results/SUMMARY.md)
 
