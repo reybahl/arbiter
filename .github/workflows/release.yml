@@ -30,7 +30,7 @@ jobs:
       - name: Verify version and test
         run: |
           printf '%s\n' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
-          make test
+          make test WERROR=-Werror
           test "$(./arbiter --version)" = "arbiter ${RELEASE_TAG#v}"
       - name: Package tagged source
         run: |

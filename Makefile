@@ -1,5 +1,6 @@
 CC = cc
-CFLAGS = -Os -std=c11 -Wall -Wextra -Wpedantic -Werror
+WERROR ?=
+CFLAGS = -Os -std=c11 -Wall -Wextra -Wpedantic $(WERROR)
 PREFIX ?= $(HOME)/.local
 HEADERS = system.h hooks.h dashboard.h learning.h worktree.h picker.h update.h
 

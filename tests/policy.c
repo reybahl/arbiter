@@ -90,6 +90,34 @@ int main(void) {
     assert(remaining(&cold,1.7)==887);
     observe(&cold,400*MIB,1.8);
     assert(remaining(&cold,1.8)==1712);
+
+    // Huge predictions must saturate instead of wrapping/overflowing int.
+    assert(charge(UINT64_MAX,0)==INT_MAX);
+    assert(charge(UINT64_MAX-10,0)==INT_MAX);
+
+    // Corrupt profiles.tsv entries (zero key, NaN/Inf, negative, zero wall) are skipped.
+    char dir[]="/tmp/arbiter-policy.XXXXXX";
+    assert(mkdtemp(dir));
+    strlcpy(root,dir,sizeof root);
+    char pfile[PATH_MAX];
+    path(pfile,sizeof pfile,root,"profiles.tsv");
+    FILE *pf=fopen(pfile,"w");
+    assert(pf);
+    fputs("0000000000000000\t1\t1000\t1.0\t1.0\n"
+          "00000000000000aa\t1\tnan\t1.0\t1.0\n"
+          "00000000000000bb\t1\tinf\t1.0\t1.0\n"
+          "00000000000000cc\t1\t-5\t1.0\t1.0\n"
+          "00000000000000dd\t1\t1000\t1.0\t0.0\n"
+          "00000000000000ee\t2\t268435456\t1.5\t1.0\n",pf);
+    assert(!fclose(pf));
+    memset(profiles,0,sizeof profiles);
+    database(false,-1);
+    assert(!profile(0,false) && !profile(0xaa,false) && !profile(0xbb,false) &&
+           !profile(0xcc,false) && !profile(0xdd,false));
+    Profile *good=profile(0xee,false);
+    assert(good && good->count==2 && good->rss==268435456);
+    removefile(dir,NULL,REMOVEFILE_RECURSIVE);
+
     puts("policy: steady RSS, ramp, missing readings and cold stabilization passed");
     puts("policy: bounded bypass, agent fairness, critical pressure, profiling and RAM passed");
 }

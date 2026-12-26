@@ -36,8 +36,12 @@ static bool interactive_flag(const char *arg) {
 }
 // A hook cannot exec a shell-only function, alias or builtin. If we cannot
 // find an external executable, leave resolution entirely to the user's shell.
+static bool executable_file(const char *file) {
+    struct stat st;
+    return !access(file, X_OK) && !stat(file, &st) && S_ISREG(st.st_mode);
+}
 static bool external_command(const char *name) {
-    if (strchr(name,'/')) return access(name,X_OK)==0;
+    if (strchr(name,'/')) return executable_file(name);
     const char *paths=getenv("PATH");
     if (!paths) return false;
     const char *part=paths;
@@ -45,7 +49,7 @@ static bool external_command(const char *name) {
         size_t len=strcspn(part,":");
         char file[PATH_MAX];
         if (len<sizeof file && snprintf(file,sizeof file,"%.*s/%s",
-            len ? (int)len : 1,len ? part : ".",name)<(int)sizeof file && !access(file,X_OK))
+            len ? (int)len : 1,len ? part : ".",name)<(int)sizeof file && executable_file(file))
             return true;
         if (!part[len]) return false;
         part+=len+1;
@@ -359,13 +363,16 @@ static bool prepare_edit(Edit *e, const char *action, const char *exe) {
     bool js=!strcmp(e->agent,"opencode");
     if (js) {
         const char *xdg=getenv("XDG_CONFIG_HOME");
+        if (xdg && !*xdg) xdg=NULL;
         path(e->file,sizeof e->file,xdg?xdg:home,
              xdg?"opencode/plugins/arbiter.js":".config/opencode/plugins/arbiter.js");
     } else if (!strcmp(e->agent,"claude")) {
         const char *dir=getenv("CLAUDE_CONFIG_DIR");
+        if (dir && !*dir) dir=NULL;
         path(e->file,sizeof e->file,dir?dir:home,dir?"settings.json":".claude/settings.json");
     } else {
         const char *dir=getenv("CODEX_HOME");
+        if (dir && !*dir) dir=NULL;
         path(e->file,sizeof e->file,dir?dir:home,dir?"hooks.json":".codex/hooks.json");
     }
     if (e->file[0]!='/') return false;

@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <libproc.h>
+#include <math.h>
 #include <removefile.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -75,6 +76,7 @@ static Key hash(Key h, const char *s) {
     return h;
 }
 static Profile *profile(Key k, bool create) {
+    if (!k) return NULL;
     Profile *slot = profiles + k % MAX_PROFILES;
     for (int i = 0; i < MAX_PROFILES; i++) {
         if (profiles[i].key == k) return &profiles[i];
@@ -88,21 +90,27 @@ static void database(bool save, int output) {
     char file[PATH_MAX], tmp[PATH_MAX];
     path(file, sizeof file, root, "profiles.tsv");
     path(tmp, sizeof tmp, root, "profiles.tmp");
-    FILE *f = output >= 0 ? fdopen(dup(output), "w") : fopen(save ? tmp : file, save ? "w" : "r");
-    if (!f) return;
+    int dupfd = output >= 0 ? dup(output) : -1;
+    FILE *f = output >= 0 ? (dupfd >= 0 ? fdopen(dupfd, "w") : NULL)
+                          : fopen(save ? tmp : file, save ? "w" : "r");
+    if (!f) { if (dupfd >= 0) close(dupfd); return; }
     if (save) {
         for (Profile *p = profiles; p < profiles + MAX_PROFILES; p++) if (p->key)
             fprintf(f, "%016llx\t%llu\t%.0f\t%.6f\t%.6f\n", p->key, p->count, p->rss, p->cpu, p->wall);
     } else {
         Profile p;
         while (fscanf(f, "%llx%llu%lf%lf%lf", &p.key, &p.count, &p.rss, &p.cpu, &p.wall) == 5)
-            *profile(p.key, true) = p;
+            if (p.key && isfinite(p.rss) && isfinite(p.cpu) && isfinite(p.wall) &&
+                p.rss >= 0 && p.rss < 0x1p64 && p.cpu >= 0 && p.wall > 0)
+                *profile(p.key, true) = p;
     }
-    if (!fclose(f) && save && output < 0) rename(tmp, file);
+    bool ok = !ferror(f);
+    if (!fclose(f) && ok && save && output < 0) rename(tmp, file);
 }
 static void learn(Request *r, Request *d) {
     if (d->status || d->wall <= 0 || !d->rss) return;
     Profile *p = profile(r->profile, true);
+    if (!p) return;
     double a = p->count++ ? .35 : 1;
     p->wall += a * (d->wall - p->wall);
     p->cpu += a * (d->cpu - p->cpu);
@@ -112,7 +120,9 @@ static void learn(Request *r, Request *d) {
 enum { BUFFER_MIB = 64 };
 static int charge(uint64_t predicted, uint64_t live) {
     uint64_t delta = predicted > live ? predicted-live : 0;
-    return BUFFER_MIB + (int)((delta+MIB-1)/MIB);
+    uint64_t mib = delta / MIB + (delta % MIB != 0);
+    if (mib > (uint64_t)(INT_MAX - BUFFER_MIB)) return INT_MAX;
+    return BUFFER_MIB + (int)mib;
 }
 static void cost(Job *j) {
     int w = j->req.weight;
@@ -127,6 +137,7 @@ static void cost(Job *j) {
         } else j->predicted = (w == 4 ? 2048 : w == 2 ? 512 : 192) * MIB;
     } else {
         double ratio = p->cpu / p->wall;
+        if (!isfinite(ratio) || ratio < 0) ratio = 0;
         w = ratio > host.cores ? host.cores : (int)(ratio + .8);
         if (w < 1) w = 1;
         j->predicted = (uint64_t)p->rss;
@@ -181,7 +192,9 @@ static void headroom(void) {
             uint64_t all = 0, unused = host.ticks[CPU_STATE_IDLE] - prev.ticks[CPU_STATE_IDLE];
             for (int i = 0; i < CPU_STATE_MAX; i++) all += host.ticks[i]-prev.ticks[i];
             if (all) busy = 1. - (double)unused/all;
-            swap_rate = (host.swapouts-prev.swapouts) * vm_kernel_page_size / MIB / (t-last);
+            swap_rate = host.swapouts >= prev.swapouts
+                ? (double)(host.swapouts - prev.swapouts) * vm_kernel_page_size / MIB / (t - last)
+                : 0;
         }
         prev = host; last = t;
     }
@@ -263,14 +276,15 @@ static bool blocked(Job *j) {
     return false;
 }
 // A fixed-cap lease also constrains later arrivals in the same daemon.
-static bool fits(Job *j, int active, int cap, int cpu, int ram) {
+static bool fits(Job *j, int active, int cap, int64_t cpu, int64_t ram) {
     if (!active) return true;
     if (active >= cap) return false;
     if (j->req.policy) return active < j->req.policy;
     return cpu+j->grant.weight <= budget && ram+j->grant.ram <= memory;
 }
 static void admit(void) {
-    int active = 0, cpu = 0, ram = 0, cap = MAX_JOBS;
+    int active = 0, cap = MAX_JOBS;
+    int64_t cpu = 0, ram = 0;
     double t = now();
     EACH(j) if (j->state == RUNNING) {
         if (j->req.policy && j->req.policy<cap) cap=j->req.policy;
@@ -351,6 +365,11 @@ static void handle(Job *j) {
             }
             return;
         }
+        if (r->op == TOP || r->op == STATS) {
+            fcntl(j->fd, F_SETFL, 0);
+            struct timeval tv = {.tv_usec = 500000};
+            setsockopt(j->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+        }
         if (r->op == TOP) { headroom(); snapshot(j->fd,r); }
         if (r->op == STATS) database(true, j->fd);
         if (r->op == PING) reply(j, 0);
@@ -359,7 +378,6 @@ static void handle(Job *j) {
         started_jobs++; last_policy=j->req.policy;
         if (reply(j, 0)) return;
     } else if (j->state == RUNNING && r->op == DONE) {
-        j->req.pid = 0;
         if (j->observed > r->rss) r->rss = j->observed;
         learn(&j->req, r);
         release(j, r->status); return;
@@ -371,14 +389,27 @@ static void watch(int fd, Job *j) {
     EV_SET(&ev, fd, EVFILT_READ, EV_ADD, 0, 0, j);
     if (kevent(queuefd, &ev, 1, NULL, 0, NULL) < 0) DIE("kevent");
 }
+static bool accept_client(int listener) {
+    int fd = accept(listener, NULL, NULL);
+    if (fd < 0) return false;
+    Job *slot = NULL;
+    EACH(j) if (!j->state) { slot = j; break; }
+    if (!slot) { close(fd); return false; }
+    *slot = (Job){.fd=fd, .state=NEW};
+    fcntl(fd, F_SETFL, O_NONBLOCK);
+    watch(fd, slot);
+    return true;
+}
 static void serve(int listener) {
     signal(SIGPIPE, SIG_IGN);
+    fcntl(listener, F_SETFL, O_NONBLOCK);
     queuefd = kqueue();
     if (queuefd < 0) DIE("kqueue");
     database(false, -1);
     watch(listener, NULL);
     headroom();
     double deadline = now()+idle;
+    bool unlinked = false;
     for (;;) {
         bool any = false, timed = false;
         EACH(j) if (j->state) {
@@ -388,7 +419,30 @@ static void serve(int listener) {
                 timed = true;
         }
         double delay = any ? .15 : deadline-now();
-        if (!any && delay <= 0) break;
+        if (!any && unlinked) break;
+        if (!any && delay <= 0) {
+            char lfile[PATH_MAX];
+            path(lfile, sizeof lfile, root, "arbiter.lock");
+            int lock = open(lfile, O_CREAT|O_RDWR, 0600);
+            if (lock < 0 || flock(lock, LOCK_EX|LOCK_NB)) {
+                if (lock >= 0) close(lock);
+                deadline = now()+idle;
+                continue;
+            }
+            if (accept_client(listener)) {
+                close(lock);
+                deadline = now()+idle;
+                continue;
+            }
+            unlink(sockpath);
+            unlinked = true;
+            bool accepted = false;
+            while (accept_client(listener)) accepted = true;
+            close(listener);
+            close(lock);
+            if (!accepted) break;
+            continue;
+        }
         struct timespec wait = {(time_t)delay, (long)((delay-(time_t)delay)*1e9)};
         struct kevent ev;
         int n = kevent(queuefd, NULL, 0, &ev, 1, any && !timed ? NULL : &wait);
@@ -397,20 +451,13 @@ static void serve(int listener) {
             deadline = now()+idle;
             if (ev.udata) handle(ev.udata);
             else {
-                int fd = accept(listener, NULL, NULL);
-                if (fd < 0) continue;
-                Job *slot = NULL;
-                EACH(j) if (!j->state) { slot = j; break; }
-                if (!slot) { close(fd); continue; }
-                *slot = (Job){.fd=fd, .state=NEW};
-                fcntl(fd, F_SETFL, O_NONBLOCK);
-                watch(fd, slot);
+                accept_client(listener);
                 continue;
             }
         }
         headroom(); schedule();
     }
-    unlink(sockpath);
+    if (!unlinked) unlink(sockpath);
     _exit(0);
 }
 static void directory(const char *p) {
@@ -436,7 +483,11 @@ static void init(void) {
     }
     path(sockpath, sizeof sockpath, root, "arbiter.sock");
     const char *v = getenv("ARBITER_IDLE");
-    if (v && atoi(v) > 0) idle = atoi(v);
+    if (v) {
+        char *end;
+        long n = strtol(v, &end, 10);
+        if (!*end && n > 0 && n <= 86400) idle = (int)n;
+    }
 }
 static int dial(struct sockaddr_un *a) {
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -515,7 +566,11 @@ static Reply receive(int fd) {
     return b;
 }
 static volatile sig_atomic_t target;
-static void forward(int sig) { if (target) kill(target, sig); }
+static void forward(int sig) {
+    int saved = errno;
+    if (target) kill(target, sig);
+    errno = saved;
+}
 static double secs(struct timeval tv) { return tv.tv_sec + tv.tv_usec*1e-6; }
 static const char *base(const char *p) {
     const char *q = strrchr(p, '/'); return q ? q+1 : p;
@@ -548,14 +603,16 @@ static int run(Request r, char **cmd, bool automatic) {
     }
     close(gate[0]);
     if (r.group && setpgid(p, p)) DIE("setpgid");
-    target = r.group ? -p : p;
-    signal(SIGINT, forward); signal(SIGTERM, forward); signal(SIGHUP, forward);
     send_request(fd, (Request){.op=START, .pid=p});
     receive(fd);
     if (write(gate[1], "!", 1) != 1) DIE("gate");
     close(gate[1]);
+    target = r.group ? -p : p;
+    signal(SIGINT, forward); signal(SIGTERM, forward); signal(SIGHUP, forward);
     Request done=collect(p,t);
-    send_request(fd,done);
+    done.version = VERSION;
+    if (write(fd, &done, sizeof done) != sizeof done)
+        removefile(b.dir, NULL, REMOVEFILE_RECURSIVE);
     close(fd);
     if (automatic && (!done.status || expensive(done.rss,done.cpu)))
         history(r.profile,&done);
@@ -638,6 +695,7 @@ static int usage(void) {
     return 2;
 }
 int main(int argc, char **argv) {
+    if (argc < 1 || !argv[0]) return usage();
     bool wrapped = shim(base(argv[0]));
     if (!wrapped && argc==2 && !strcmp(argv[1],"--version")) { puts("arbiter 0.3.0"); return 0; }
     if (!wrapped && argc==2 && (!strcmp(argv[1],"--help") || !strcmp(argv[1],"-h"))) {
@@ -665,7 +723,8 @@ int main(int argc, char **argv) {
         if (!strcmp(argv[1],"shims") && argc >= 3 && !strcmp(argv[2],"install")) { install(argc>3 ? argv+3 : NULL); return 0; }
         int op = !strcmp(argv[1],"top") ? TOP : !strcmp(argv[1],"ping") ? PING :
                  !strcmp(argv[1],"profiles") ? STATS : 0;
-        if (!op || argc>3 || (op==TOP && argc==3 && strcmp(argv[2],"--once"))) return usage();
+        if (!op || argc>3 || (op==STATS && argc>2) ||
+            (op==TOP && argc==3 && strcmp(argv[2],"--once"))) return usage();
         if (op==TOP && argc==2 && isatty(0) && isatty(1) &&
             (!getenv("TERM") || strcmp(getenv("TERM"),"dumb"))) return dashboard();
         int n = op == PING && argc == 3 ? atoi(argv[2]) : 1;

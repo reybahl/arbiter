@@ -19,12 +19,12 @@ static bool git_pointer(const char *file, const char *prefix, const char *dir,
     line[n]=0;
     size_t len=strlen(prefix);
     if ((size_t)n<=len || strncmp(line,prefix,len) || strchr(line,'\n')) return false;
-    const char *target=line+len;
-    if (*target!='/') {
-        if (!join_path(pathbuf,dir,target)) return false;
-        target=pathbuf;
+    const char *dest=line+len;
+    if (*dest!='/') {
+        if (!join_path(pathbuf,dir,dest)) return false;
+        dest=pathbuf;
     }
-    return realpath(target,resolved)!=NULL;
+    return realpath(dest,resolved)!=NULL;
 }
 
 // Only learning uses this identity. Leases, fairness, locks and coalescing

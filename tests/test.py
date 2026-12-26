@@ -131,5 +131,27 @@ class Integration(unittest.TestCase):
                        'ln -s "$PWD/keep" "$TMPDIR/link"; echo "$TMPDIR"').strip()
         until(lambda:not Path(tmp).exists())
         self.assertTrue((sentinel/'file').exists())
+    def test_large_profiles_not_truncated(self):
+        rows = ''.join(f'{i:016x}\t1\t134217728\t1.000000\t1.000000\n' for i in range(1, 257))
+        (self.root/'profiles.tsv').write_text(rows)
+        out = self.cli('profiles')
+        self.assertEqual(len(out.splitlines()), 256)
+        self.assertGreater(len(out), 10000)
+    def test_daemon_death_mid_run_preserves_exit_and_cleans_tmp(self):
+        p = self.launch('echo "$TMPDIR" > dir; sleep .45; exit 7')
+        until(lambda:(self.root/'dir').exists())
+        tmp = (self.root/'dir').read_text().strip()
+        self.assertTrue(Path(tmp).is_dir())
+        pids = sp.check_output(['lsof','-t',str(self.root/'arbiter.sock')],text=True).split()
+        for pid in pids:
+            os.kill(int(pid),signal.SIGKILL)
+        self.assertEqual(p.wait(timeout=4),7)
+        self.assertFalse(Path(tmp).exists())
+    def test_idle_boundary_connections_succeed(self):
+        self.cli('ping')
+        time.sleep(.92)
+        for _ in range(15):
+            self.cli('ping')
+            time.sleep(.015)
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -84,6 +84,14 @@ class Release(unittest.TestCase):
         self.assertEqual(json.loads(self.codex.read_text()),{'other':123,'hooks':{'PreToolUse':[item]}})
         self.assertFalse(self.claude.exists())
 
+    def test_empty_config_env_vars_fallback(self):
+        self.env.update(XDG_CONFIG_HOME='',CLAUDE_CONFIG_DIR='',CODEX_HOME='')
+        self.cli('hook','install')
+        self.assertTrue(all(p.exists() for p in (self.claude,self.codex,self.plugin)))
+        self.assertEqual(self.cli('hook','status').count('installed'),3)
+        self.cli('hook','uninstall')
+        self.assertFalse(any(p.exists() for p in (self.claude,self.codex,self.plugin)))
+
     def test_invalid_or_conflicting_configs(self):
         self.codex.parent.mkdir()
         for value in ['{"hooks":', '{"hooks":42}','{"hooks":{"PreToolUse":{}}}', '{"hooks":{},"hooks":{}}',
@@ -119,6 +127,8 @@ class Release(unittest.TestCase):
                     'pytest 2>file','tsc \x60pwd\x60','tsc # comment','tsc "unclosed','ARBITER_BYPASS=1 cargo build']:
             self.assertIsNone(self.event(cmd),cmd)
         self.assertIsNone(self.event('cargo build',tool='Read'))
+        (self.home/'subdir').mkdir()
+        self.assertIsNone(self.event('./subdir'))
         self.env['ARBITER_BYPASS']='1'
         self.assertIsNone(self.event('cargo build'))
         self.assertEqual(self.cli('hook','rewrite',data='pytest'),'')

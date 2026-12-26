@@ -90,7 +90,8 @@ main() {
     prefix=${PREFIX:-"$HOME/.local"}
     case "$prefix" in /*) ;; *) fail 'PREFIX must be an absolute path.' ;; esac
     [ "$(uname -s)" = Darwin ] || fail 'macOS is required.'
-    xcrun --find clang >/dev/null 2>&1 || fail 'Install Apple Command Line Tools with xcode-select --install.'
+    xcode-select -p >/dev/null 2>&1 && xcrun --find clang >/dev/null 2>&1 ||
+        fail 'Install Apple Command Line Tools with xcode-select --install.'
     bin="$prefix/bin/arbiter"
     [ ! -d "$bin" ] && [ ! -L "$bin" ] || fail "Refusing to replace a directory or symlink at $bin."
 

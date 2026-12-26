@@ -1,0 +1,2 @@
+tests/*.py linguist-detectable=false
+bench/**/*.py linguist-detectable=false

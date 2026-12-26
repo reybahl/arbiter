@@ -1,6 +1,6 @@
 # arbiter
 
-**A shared build queue for Claude Code, Codex and OpenCode on macOS.**
+**A shared build queue for Claude Code, Codex and OpenCode on macOS (Apple Silicon).**
 
 Eight Git worktrees still share one Mac. Arbiter learns how much CPU and memory your commands use, lets small checks run while big builds wait, and leases ports to dev servers.
 
@@ -12,13 +12,19 @@ We submitted three Rust builds, three TypeScript checks and two pytest runs toge
 
 ## Install
 
-macOS with Apple Command Line Tools. One C11 executable, about 90 KiB on Apple Silicon. No runtime packages or background service to install.
+macOS (Apple Silicon) with Apple Command Line Tools. One C11 executable, about 90 KiB. No runtime packages or background service to install.
 
 ```sh
 curl -fsSL https://github.com/reybahl/arbiter/releases/latest/download/install.sh | sh
 ```
 
 Use **↑ / ↓** to move, **Space** to select agents and **Enter** to confirm. Restart the selected agents. In Codex, review the hook with `/hooks`. Run `arbiter top` to watch the queue.
+
+Disable for one command or session with `ARBITER_BYPASS=1`. Uninstall cleanly:
+
+```sh
+arbiter hook uninstall && rm -f ~/.local/bin/arbiter
+```
 
 <details>
 <summary>Noninteractive setup, local builds and updates</summary>
@@ -27,7 +33,7 @@ The picker starts with detected agents selected. **A** toggles all. Clear all fo
 
 Without a terminal the installer defaults to binary only. Replace `| sh` above with `| sh -s -- --hooks claude,codex` to pick agents explicitly. Use `--hooks all` or `--no-hooks` to skip the prompt.
 
-[Inspect the installer](install.sh) before running it. It fetches the latest published stable release, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`. The stable command becomes available when the first release is published.
+[Inspect the installer](install.sh) before running it. It fetches the latest published stable release, builds in a temporary directory and installs to `~/.local/bin` without editing your shell profile. If needed, run `export PATH="$HOME/.local/bin:$PATH"`.
 
 From a checkout or extracted source ZIP, use `./install.sh` to build that revision offline. Both `./install.sh` and `make install` accept an absolute `PREFIX`. Run `arbiter hook status` to check the files or `arbiter hook uninstall` to remove the integration.
 

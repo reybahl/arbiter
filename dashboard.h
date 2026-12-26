@@ -3,6 +3,8 @@ static const char *policy_name(int id) {
     return id==2 ? "fixed:2" : id==3 ? "fixed:3" : id<0 ? "mixed" : "adaptive";
 }
 static void meter_bar(FILE *f, double fraction, int length, const char *color) {
+    if (fraction < 0) fraction = 0;
+    if (fraction > 1) fraction = 1;
     int filled=(int)(fraction*length+.5);
     fputs(color,f);
     for (int i=0;i<length;i++) {
@@ -92,7 +94,13 @@ static void snapshot(int fd, const Request *r) {
                 started_jobs,redirects,max_deferred/MIB);
     }
 send:
-    if (!fclose(f) && buf) (void)write(fd,buf,len);
+    if (!fclose(f) && buf) {
+        for (size_t off = 0; off < len; ) {
+            ssize_t n = write(fd, buf + off, len - off);
+            if (n <= 0) break;
+            off += (size_t)n;
+        }
+    }
     free(buf);
 }
 
