@@ -694,7 +694,7 @@ static Key location(const char *s) {
 
 static int usage(void) {
     fprintf(stderr,"arbiter run [--policy=fixed:2|fixed:3|adaptive] [--port=N] [--class=heavy|medium|light] [--agent=ID] [--lock=PATH] [--coalesce=KEY] [--preempt] -- CMD ...\n"
-                   "arbiter top [--once] | update [--check] | shims install [tools...] | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode]\narbiter explain -- CMD ...\n");
+                   "arbiter top [--once] | update [--check] | shims install [tools...] | profiles | ping [N]\narbiter hook install|uninstall|status [claude|codex|opencode|cursor|antigravity]\narbiter explain -- CMD ...\n");
     return 2;
 }
 int main(int argc, char **argv) {

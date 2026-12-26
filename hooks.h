@@ -213,12 +213,103 @@ static char *read_text(FILE *f) {
     if (n==INPUT_LIMIT || ferror(f) || memchr(s,0,n)) { free(s); return NULL; }
     s[n]=0; return s;
 }
+static void chdir_span(Span s) {
+    if (!s.start || *s.start!='"' || s.end-s.start<2) return;
+    char *dir=strndup(s.start+1,(size_t)(s.end-s.start-2));
+    if (!dir) DIE("cwd");
+    char *dst=dir;
+    for (char *p=dir; *p; p++) {
+        if (*p=='\\' && (p[1]=='"' || p[1]=='/' || p[1]=='\\')) p++;
+        *dst++=*p;
+    }
+    *dst=0;
+    if (*dir=='/') (void)chdir(dir);
+    free(dir);
+}
+static char *decode_command(Span c) {
+    // Decode only escaped quote/slash. Skip Unicode escapes, control
+    // characters and backslashes rather than guessing shell semantics.
+    char *plain=strndup(c.start+1,(size_t)(c.end-c.start-2));
+    if (!plain) DIE("command");
+    char *dst=plain;
+    for (char *p=plain; *p; p++) {
+        if (*p=='\\' && (p[1]=='"' || p[1]=='/')) p++;
+        *dst++=*p;
+    }
+    *dst=0;
+    return plain;
+}
 static int hook_payload(const char *agent, const char *exe) {
     char *s=read_text(stdin);
     if (!s) return 0;
     char *bin=quoted(exe,'\'');
     if (!strcmp(agent,"rewrite")) {
         if (simple_command(s)) printf("%s run --auto -- %s",bin,s);
+    } else if (!strcmp(agent,"antigravity")) {
+        Document d;
+        int obj=parse(&d,s);
+        int ev=member(&d,obj,"hookEventName");
+        int tc=member(&d,obj,"toolCall");
+        int name=member(&d,tc,"name");
+        int args=member(&d,tc,"args");
+        int cmd=member(&d,args,"CommandLine");
+        int cwd=member(&d,obj,"cwd");
+        Span c=d.nodes[cmd];
+        bool rewrote=false;
+        if (!d.invalid && equal(d.nodes[ev],"PreToolUse") &&
+            equal(d.nodes[name],"run_command") && cmd && *c.start=='"') {
+            if (cwd) chdir_span(d.nodes[cwd]);
+            char *plain=decode_command(c);
+            if (simple_command(plain)) {
+                char *prefix=format("%s run --auto -- ",bin);
+                char *encoded=quoted(prefix,'"');
+                printf("{\"decision\":\"allow\",\"overwrite\":{\"CommandLine\":\"");
+                fwrite(encoded+1,1,strlen(encoded)-2,stdout);
+                fwrite(c.start+1,1,(size_t)(c.end-c.start-1),stdout);
+                puts("}}");
+                free(prefix); free(encoded);
+                rewrote=true;
+            }
+            free(plain);
+        }
+        if (!rewrote) puts("{}");
+        free(d.nodes);
+    } else if (!strcmp(agent,"cursor")) {
+        Document d;
+        int obj=parse(&d,s);
+        int tool=member(&d,obj,"tool_name");
+        int ev=member(&d,obj,"hook_event_name");
+        int input=member(&d,obj,"tool_input");
+        int cmd=member(&d,input,"command");
+        int cwd=member(&d,obj,"cwd");
+        if (!cwd) cwd=member(&d,input,"cwd");
+        if (!cwd || (d.nodes[cwd].end-d.nodes[cwd].start)<=2) {
+            int roots=member(&d,obj,"workspace_roots");
+            if (roots && *d.nodes[roots].start=='[' && roots+1<d.nodes[roots].next) cwd=roots+1;
+        }
+        Span in=d.nodes[input], c=d.nodes[cmd];
+        bool rewrote=false;
+        if (!d.invalid && (equal(d.nodes[tool],"Shell") || equal(d.nodes[tool],"Bash") ||
+            equal(d.nodes[tool],"run_terminal_command")) &&
+            (!ev || equal(d.nodes[ev],"preToolUse") || equal(d.nodes[ev],"PreToolUse")) &&
+            cmd && *c.start=='"') {
+            if (cwd) chdir_span(d.nodes[cwd]);
+            char *plain=decode_command(c);
+            if (simple_command(plain)) {
+                char *prefix=format("%s run --auto -- ",bin);
+                char *encoded=quoted(prefix,'"');
+                printf("{\"updated_input\":");
+                fwrite(in.start,1,(size_t)(c.start-in.start+1),stdout);
+                fwrite(encoded+1,1,strlen(encoded)-2,stdout);
+                fwrite(c.start+1,1,(size_t)(in.end-c.start-1),stdout);
+                puts("}");
+                free(prefix); free(encoded);
+                rewrote=true;
+            }
+            free(plain);
+        }
+        if (!rewrote) puts("{}");
+        free(d.nodes);
     } else {
         Document d;
         int obj=parse(&d,s);
@@ -226,19 +317,12 @@ static int hook_payload(const char *agent, const char *exe) {
         int ev=member(&d,obj,"hook_event_name");
         int input=member(&d,obj,"tool_input");
         int cmd=member(&d,input,"command");
+        int cwd=member(&d,obj,"cwd");
         Span in=d.nodes[input], c=d.nodes[cmd];
-        if (!d.invalid && equal(d.nodes[tool],"Bash") && equal(d.nodes[ev],"PreToolUse") &&
-            cmd && *c.start=='"') {
-            // Decode only escaped quote/slash. Skip Unicode escapes, control
-            // characters and backslashes rather than guessing shell semantics.
-            char *plain=strndup(c.start+1,(size_t)(c.end-c.start-2));
-            if (!plain) DIE("command");
-            char *dst=plain;
-            for (char *p=plain; *p; p++) {
-                if (*p=='\\' && (p[1]=='"' || p[1]=='/')) p++;
-                *dst++=*p;
-            }
-            *dst=0;
+        if (!d.invalid && (equal(d.nodes[tool],"Bash") || equal(d.nodes[tool],"run_terminal_command")) &&
+            equal(d.nodes[ev],"PreToolUse") && cmd && *c.start=='"') {
+            if (cwd) chdir_span(d.nodes[cwd]);
+            char *plain=decode_command(c);
             if (simple_command(plain)) {
                 char *prefix=format("%s run --auto -- ",bin);
                 char *encoded=quoted(prefix,'"');
@@ -357,6 +441,107 @@ static bool json_config(Edit *e, const char *action, const char *exe) {
     free(d.nodes); free(q);
     return !d.invalid;
 }
+static bool cursor_config(Edit *e, const char *action, const char *exe) {
+    const char *s=e->old?e->old:"{\"version\":1}";
+    Document d;
+    int root_obj=parse(&d,s);
+    Span *v=d.nodes;
+    int ver=member(&d,root_obj,"version");
+    int hooks=member(&d,root_obj,"hooks");
+    int event=member(&d,hooks,"preToolUse");
+    int scope=!e->old ? 0 : !hooks ? 1 : !event ? 2 : 3;
+    int entry=0;
+    char *q=quoted(exe,'\'');
+    if (!root_obj || (event && *v[event].start!='[')) d.invalid=true;
+    for (int i=event+1; event && !d.invalid && i<v[event].next; i=v[i].next) {
+        int cmd=member(&d,i,"command");
+        if (!cmd) continue;
+        size_t len=(size_t)(v[cmd].end-v[cmd].start);
+        if (!memmem(v[cmd].start,len," --arbiter-owned=",17)) continue;
+        int tp=member(&d,i,"type");
+        if (*v[cmd].start!='"' || entry || !equal(v[member(&d,i,"matcher")],"Shell") ||
+            (tp && !equal(v[tp],"command"))) d.invalid=true;
+        int code=v[cmd].end[-2]-'0';
+        char *expected=format("%s hook cursor --arbiter-owned=%d",q,code);
+        char *encoded=quoted(expected,'"');
+        if (code<0 || code>3 || strlen(encoded)!=len || memcmp(v[cmd].start,encoded,len)) d.invalid=true;
+        free(expected); free(encoded);
+        entry=i; scope=code;
+    }
+    e->installed=entry!=0;
+    if (!d.invalid && !entry && !strcmp(action,"install")) {
+        char *cmd=format("%s hook cursor --arbiter-owned=%d",q,scope);
+        char *encoded=quoted(cmd,'"');
+        char *item=format("{\"matcher\":\"Shell\",\"type\":\"command\",\"command\":%s}",encoded);
+        int parent=event ? event : hooks ? hooks : root_obj;
+        char *add=format("%s%s%s%s%s%s",hooks?"":"\"hooks\":{",event?"":"\"preToolUse\":[",
+                         item,event?"":"]",hooks?"":"}",v[parent].next>parent+1?",":"");
+        const char *at=v[parent].start+1;
+        e->replacement=splice(s,at,at,add); e->change=true;
+        free(add); free(item); free(encoded); free(cmd);
+    } else if (!d.invalid && entry && !strcmp(action,"uninstall")) {
+        e->change=true;
+        int root_keys=0;
+        for (int k=root_obj+1; k<v[root_obj].next; k=v[k+1].next) root_keys++;
+        if (scope>=3 || entry!=event+1 || v[entry].next!=v[event].next)
+            e->replacement=remove_entry(s,v,event,entry);
+        else if (scope>=2 || event!=hooks+2 || v[event].next!=v[hooks].next)
+            e->replacement=remove_entry(s,v,hooks,event);
+        else if (scope>=1 || !(ver && root_keys==2))
+            e->replacement=remove_entry(s,v,root_obj,hooks);
+    }
+    free(d.nodes); free(q);
+    return !d.invalid;
+}
+static bool antigravity_config(Edit *e, const char *action, const char *exe) {
+    const char *s=e->old?e->old:"{}";
+    Document d;
+    int root_obj=parse(&d,s);
+    Span *v=d.nodes;
+    int grp=member(&d,root_obj,"arbiter");
+    int scope=!e->old ? 0 : 1;
+    char *q=quoted(exe,'\'');
+    if (!root_obj) d.invalid=true;
+    if (grp && !d.invalid) {
+        int event=member(&d,grp,"PreToolUse");
+        if (!event || *v[event].start!='[' || event!=grp+2 || v[event].next!=v[grp].next) d.invalid=true;
+        else {
+            int i=event+1;
+            int arr=i<v[event].next ? member(&d,i,"hooks") : 0;
+            int k=arr && *v[arr].start=='[' ? arr+1 : 0;
+            int cmd=k && k<v[arr].next ? member(&d,k,"command") : 0;
+            if (!cmd || v[i].next!=v[event].next || v[k].next!=v[arr].next ||
+                !equal(v[member(&d,i,"matcher")],"run_command") ||
+                !equal(v[member(&d,k,"type")],"command") || *v[cmd].start!='"') d.invalid=true;
+            else {
+                size_t len=(size_t)(v[cmd].end-v[cmd].start);
+                int code=len>=19 ? v[cmd].end[-2]-'0' : -1;
+                char *expected=format("%s hook antigravity --arbiter-owned=%d",q,code);
+                char *encoded=quoted(expected,'"');
+                if (code<0 || code>1 || strlen(encoded)!=len || memcmp(v[cmd].start,encoded,len)) d.invalid=true;
+                free(expected); free(encoded);
+                scope=code;
+            }
+        }
+    }
+    e->installed=!d.invalid && grp!=0;
+    if (!d.invalid && !grp && !strcmp(action,"install")) {
+        char *cmd=format("%s hook antigravity --arbiter-owned=%d",q,scope);
+        char *encoded=quoted(cmd,'"');
+        char *add=format("\"arbiter\":{\"PreToolUse\":[{\"matcher\":\"run_command\","
+                         "\"hooks\":[{\"type\":\"command\",\"command\":%s}]}]}%s",
+                         encoded,v[root_obj].next>root_obj+1?",":"");
+        const char *at=v[root_obj].start+1;
+        e->replacement=splice(s,at,at,add); e->change=true;
+        free(add); free(encoded); free(cmd);
+    } else if (!d.invalid && grp && !strcmp(action,"uninstall")) {
+        e->change=true;
+        if (scope>=1 || grp!=root_obj+2 || v[grp].next!=v[root_obj].next)
+            e->replacement=remove_entry(s,v,root_obj,grp);
+    }
+    free(d.nodes); free(q);
+    return !d.invalid;
+}
 static bool prepare_edit(Edit *e, const char *action, const char *exe) {
     const char *home=getenv("HOME");
     if (!home || *home!='/') return false;
@@ -370,10 +555,18 @@ static bool prepare_edit(Edit *e, const char *action, const char *exe) {
         const char *dir=getenv("CLAUDE_CONFIG_DIR");
         if (dir && !*dir) dir=NULL;
         path(e->file,sizeof e->file,dir?dir:home,dir?"settings.json":".claude/settings.json");
-    } else {
+    } else if (!strcmp(e->agent,"codex")) {
         const char *dir=getenv("CODEX_HOME");
         if (dir && !*dir) dir=NULL;
         path(e->file,sizeof e->file,dir?dir:home,dir?"hooks.json":".codex/hooks.json");
+    } else if (!strcmp(e->agent,"cursor")) {
+        const char *dir=getenv("CURSOR_CONFIG_DIR");
+        if (dir && !*dir) dir=NULL;
+        path(e->file,sizeof e->file,dir?dir:home,dir?"hooks.json":".cursor/hooks.json");
+    } else {
+        const char *dir=getenv("GEMINI_CONFIG_DIR");
+        if (dir && !*dir) dir=NULL;
+        path(e->file,sizeof e->file,dir?dir:home,dir?"hooks.json":".gemini/config/hooks.json");
     }
     if (e->file[0]!='/') return false;
     struct stat st;
@@ -384,6 +577,8 @@ static bool prepare_edit(Edit *e, const char *action, const char *exe) {
         e->old=read_text(f); fclose(f);
         if (!e->old) return false;
     } else if (errno!=ENOENT) return false;
+    if (!strcmp(e->agent,"cursor")) return cursor_config(e,action,exe);
+    if (!strcmp(e->agent,"antigravity")) return antigravity_config(e,action,exe);
     if (!js) return json_config(e,action,exe);
     char *body=plugin(exe);
     e->installed=e->old && !strcmp(e->old,body);
@@ -434,20 +629,22 @@ static int hook_cli(int argc,char **argv) {
         int mask=pick_agents(realpath(argv[3],pathbuf) ? pathbuf : argv[3]);
         if (mask==PICK_ERROR) return 1;
         if (mask==PICK_CANCEL) puts("cancel");
-        else for (int i=0;i<3;i++) if (mask&(1<<i)) puts(agent_ids[i]);
+        else for (int i=0;i<AGENT_COUNT;i++) if (mask&(1<<i)) puts(agent_ids[i]);
         return 0;
     }
-    if (!strcmp(action,"claude") || !strcmp(action,"codex") || !strcmp(action,"rewrite"))
+    if (!strcmp(action,"claude") || !strcmp(action,"codex") || !strcmp(action,"cursor") ||
+        !strcmp(action,"antigravity") || !strcmp(action,"rewrite"))
         return hook_payload(action,exe);
     if (strcmp(action,"install") && strcmp(action,"uninstall") && strcmp(action,"status")) return 2;
-    Edit edits[]={{.agent="claude"},{.agent="codex"},{.agent="opencode"}};
-    int rc=0, selected=0, mask=7;
+    Edit edits[]={{.agent="claude"},{.agent="codex"},{.agent="opencode"},
+                  {.agent="cursor"},{.agent="antigravity"}};
+    int rc=0, selected=0, mask=(1<<AGENT_COUNT)-1;
     if (argc==3 && !strcmp(action,"install") && isatty(0) && isatty(2)) {
         mask=pick_agents(exe);
         if (mask==PICK_ERROR) return 1;
         if (mask<=0) return 0;
     }
-    for (int i=0;i<3;i++) {
+    for (int i=0;i<AGENT_COUNT;i++) {
         Edit *e=edits+i;
         if (!(mask&(1<<i)) || (argc==4 && strcmp(argv[3],e->agent))) continue;
         selected++;
@@ -456,17 +653,17 @@ static int hook_cli(int argc,char **argv) {
             rc=1;
         }
     }
-    if (!rc) for (int i=0;i<3;i++) {
+    if (!rc) for (int i=0;i<AGENT_COUNT;i++) {
         Edit *e=edits+i;
         if (!*e->file) continue;
         if (e->change && !write_edit(e)) {
             fprintf(stderr,"could not update %s\n",e->file); rc=1; break;
         }
         bool on=e->change ? e->replacement!=NULL && !strcmp(action,"install") : e->installed;
-        printf("%-9s %-12s %s\n",e->agent,on?"installed":"absent",e->file);
+        printf("%-11s %-12s %s\n",e->agent,on?"installed":"absent",e->file);
         if (on && i==1 && !strcmp(action,"install"))
             puts("Review the new Codex hook with /hooks before use.");
     }
-    for (int i=0;i<3;i++) { free(edits[i].old); free(edits[i].replacement); }
+    for (int i=0;i<AGENT_COUNT;i++) { free(edits[i].old); free(edits[i].replacement); }
     return selected?rc:2;
 }

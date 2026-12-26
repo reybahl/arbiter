@@ -1,10 +1,32 @@
 // The installer gives this process the controlling terminal on stdin and
 // stderr. Keep stdout exclusively for the selected names, even under curl | sh.
-static const char *const agent_ids[]={"claude","codex","opencode"};
-static const char *const agent_labels[]={"Claude Code","Codex","OpenCode"};
-enum { PICK_CANCEL=-1, PICK_ERROR=-2 };
+enum { AGENT_COUNT=5, PICK_CANCEL=-1, PICK_ERROR=-2 };
+static const char *const agent_ids[AGENT_COUNT]={"claude","codex","opencode","cursor","antigravity"};
+static const char *const agent_labels[AGENT_COUNT]={"Claude Code","Codex","OpenCode","Cursor","Antigravity"};
 static volatile sig_atomic_t picker_signal;
 static void stop_picker(int sig) { picker_signal=sig; }
+
+static bool agent_detected(const char *id, const char *file) {
+    if (*file && !access(file,F_OK)) return true;
+    if (!strcmp(id,"cursor")) {
+        if (external_command("cursor") || external_command("agent")) return true;
+    } else if (!strcmp(id,"antigravity")) {
+        if (external_command("agy") || external_command("antigravity")) return true;
+    } else if (external_command(id)) return true;
+    // Detect IDE/global config directories inside HOME even when no CLI is on PATH.
+    if (!strcmp(id,"cursor") || !strcmp(id,"antigravity")) {
+        const char *slash=strrchr(file,'/');
+        if (slash && slash!=file) {
+            char dir[PATH_MAX];
+            size_t len=(size_t)(slash-file);
+            if (len<sizeof dir) {
+                memcpy(dir,file,len); dir[len]=0;
+                if (!access(dir,F_OK)) return true;
+            }
+        }
+    }
+    return false;
+}
 
 static int menu_byte(void) {
     unsigned char c;
@@ -29,12 +51,12 @@ static int menu_key(const struct termios *raw) {
 static int pick_agents(const char *exe) {
     struct termios saved;
     if (!isatty(2) || tcgetattr(0,&saved)) return PICK_ERROR;
-    const char *hint[3];
-    int mask=0, cursor=0;
-    for (int i=0;i<3;i++) {
+    const char *hint[AGENT_COUNT];
+    int mask=0, cursor=0, all=(1<<AGENT_COUNT)-1;
+    for (int i=0;i<AGENT_COUNT;i++) {
         Edit e={.agent=agent_ids[i]};
         bool ok=prepare_edit(&e,"status",exe);
-        bool found=external_command(agent_ids[i]) || (*e.file && !access(e.file,F_OK));
+        bool found=agent_detected(agent_ids[i],e.file);
         hint[i]=!ok?"check config":e.installed?"already configured":found?"detected":"not detected";
         if (ok && (e.installed || found)) mask|=1<<i;
         free(e.old); free(e.replacement);
@@ -58,17 +80,21 @@ static int pick_agents(const char *exe) {
             accent,off,dim,off,bold,off);
     bool first=true;
     while (!picker_signal) {
-        if (!first) fputs("\033[4A\r",stderr);
+        if (!first) fprintf(stderr,"\033[%dA\r",AGENT_COUNT+1);
         first=false;
-        for (int i=0;i<3;i++) {
+        int count=0;
+        for (int i=0;i<AGENT_COUNT;i++) {
             bool on=(mask & (1<<i))!=0;
+            count+=on;
             fprintf(stderr,"\033[2K %s│%s  %s%s %s %-12s%s",dim,off,
                     i==cursor?accent:on?bold:off,i==cursor?"❯":" ",on?"◼":"◻",agent_labels[i],off);
             if (!small) fprintf(stderr,"  %s%s%s",dim,hint[i],off);
             fputs("\n",stderr);
         }
-        fprintf(stderr,"\033[2K %s│%s  %s%s%s\n\033[2K %s└  %s%s",dim,off,accent,
-                mask==0?"Binary only":mask==7?"3 selected":(mask&(mask-1))?"2 selected":"1 selected",off,
+        char summary[24];
+        if (!count) strcpy(summary,"Binary only");
+        else snprintf(summary,sizeof summary,"%d selected",count);
+        fprintf(stderr,"\033[2K %s│%s  %s%s%s\n\033[2K %s└  %s%s",dim,off,accent,summary,off,
                 dim,small?"↑↓ move  space  enter  esc":"↑↓ move   space toggle   a all/none   enter confirm   esc cancel",off);
         fflush(stderr);
         int key=menu_key(&raw);
@@ -76,15 +102,15 @@ static int pick_agents(const char *exe) {
             result=PICK_CANCEL; break;
         }
         if (key=='\r' || key=='\n') { result=mask; break; }
-        if (key=='k') cursor=(cursor+2)%3;
-        if (key=='j' || key=='\t') cursor=(cursor+1)%3;
+        if (key=='k') cursor=(cursor+AGENT_COUNT-1)%AGENT_COUNT;
+        if (key=='j' || key=='\t') cursor=(cursor+1)%AGENT_COUNT;
         if (key==' ') mask^=1<<cursor;
-        if (key=='a' || key=='A') mask=mask==7 ? 0 : 7;
+        if (key=='a' || key=='A') mask=mask==all ? 0 : all;
     }
     if (picker_signal) result=PICK_CANCEL;
-    fprintf(stderr,"\r\033[4A\033[J %s└%s  %s",accent,off,
+    fprintf(stderr,"\r\033[%dA\033[J %s└%s  %s",AGENT_COUNT+1,accent,off,
             result<0?"Cancelled. Nothing changed.":!result?"Install binary only":"Set up");
-    for (int i=0;i<3 && result>0;i++) if (result&(1<<i))
+    for (int i=0;i<AGENT_COUNT && result>0;i++) if (result&(1<<i))
         fprintf(stderr,"%s%s",result&((1<<i)-1)?", ":" ",agent_labels[i]);
     fputs("\033[?25h\n\n",stderr);
     fflush(stderr);

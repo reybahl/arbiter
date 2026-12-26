@@ -50,7 +50,7 @@ selection() (
     [ "$#" -gt 0 ] || exit 1
     if [ "$#" -eq 1 ]; then
         case "$1" in
-            all|a|4) printf 'all'; exit 0 ;;
+            all|a|6) printf 'all'; exit 0 ;;
             none|n|0) exit 0 ;;
         esac
     fi
@@ -60,6 +60,8 @@ selection() (
             claude|1) agent=claude ;;
             codex|2) agent=codex ;;
             opencode|3) agent=opencode ;;
+            cursor|4) agent=cursor ;;
+            antigravity|5) agent=antigravity ;;
             *) exit 1 ;;
         esac
         case " $chosen " in
@@ -74,7 +76,7 @@ main() {
     hooks=
     case ${1:-} in
         -h|--help)
-            printf '%s\n' 'Usage: ./install.sh [--hooks claude,codex,opencode|all | --no-hooks]' \
+            printf '%s\n' 'Usage: ./install.sh [--hooks claude,codex,opencode,cursor,antigravity|all | --no-hooks]' \
                 'Choose agents interactively, or pass a comma-separated list.' \
                 'Without a terminal the default is binary only.' \
                 'Pipe installs use the latest stable release. Set ARBITER_VERSION to pin vX.Y.Z or opt into main.' \
@@ -82,7 +84,7 @@ main() {
             return ;;
         --hooks)
             shift
-            hooks=$(selection "$*") || fail 'Use --hooks claude,codex,opencode, a subset, or all.' ;;
+            hooks=$(selection "$*") || fail 'Use --hooks claude,codex,opencode,cursor,antigravity, a subset, or all.' ;;
         --no-hooks) [ "$#" -eq 1 ] || fail 'Too many arguments. Try --help.' ;;
         '') [ "$#" -eq 0 ] || fail 'Empty argument. Try --help.' ;;
         *) fail "Unknown option: $1. Try --help." ;;

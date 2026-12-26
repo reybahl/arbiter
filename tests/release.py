@@ -21,11 +21,14 @@ class Release(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home=Path(tmp.name)
         self.env=dict(os.environ,HOME=tmp.name,ARBITER_HOME=str(self.home/'run'),ARBITER_IDLE='1',TERM='xterm-256color')
-        for k in ('CODEX_HOME','CLAUDE_CONFIG_DIR','XDG_CONFIG_HOME','ARBITER_BYPASS','ARBITER_ACTIVE','ARBITER_POLICY'):
+        for k in ('CODEX_HOME','CLAUDE_CONFIG_DIR','XDG_CONFIG_HOME','CURSOR_CONFIG_DIR','GEMINI_CONFIG_DIR',
+                  'ARBITER_BYPASS','ARBITER_ACTIVE','ARBITER_POLICY'):
             self.env.pop(k,None)
         self.claude=self.home/'.claude/settings.json'
         self.codex=self.home/'.codex/hooks.json'
         self.plugin=self.home/'.config/opencode/plugins/arbiter.js'
+        self.cursor=self.home/'.cursor/hooks.json'
+        self.antigravity=self.home/'.gemini/config/hooks.json'
 
     def cli(self,*args,data=None,ok=True):
         p=sp.run([BIN,*args],env=self.env,cwd=self.home,input=data,text=True,capture_output=True,timeout=8)
@@ -47,7 +50,7 @@ class Release(unittest.TestCase):
         return rewritten
 
     def test_exact_roundtrip(self):
-        self.assertEqual(self.cli('hook','status').count('absent'),3)
+        self.assertEqual(self.cli('hook','status').count('absent'),5)
         for before in [None,'{  }\n','{ "hooks" : { "Stop": [] }, "x":1.0 }\n',
                        '{"hooks":{"PreToolUse":[  ]}}',
                        '{"hooks":{"PreToolUse":[ {"matcher":"Read", "hooks":[{"type":"command","command":"echo other"}]} ]}}']:
@@ -56,22 +59,77 @@ class Release(unittest.TestCase):
                 f.parent.mkdir(exist_ok=True)
                 if before is not None: f.write_text(before)
             self.cli('hook','install')
-            files.append(self.plugin)
+            files.extend([self.plugin,self.cursor,self.antigravity])
             state=[f.read_bytes() for f in files]
             self.cli('hook','install')
             self.assertEqual(state,[f.read_bytes() for f in files])
-            self.assertEqual(self.cli('hook','status').count('installed'),3)
+            self.assertEqual(self.cli('hook','status').count('installed'),5)
             for f in files[:2]:
                 hook=json.loads(f.read_text())['hooks']['PreToolUse'][0]
                 self.assertEqual(hook['matcher'],'Bash')
                 self.assertEqual(Path(shlex.split(hook['hooks'][0]['command'])[0]).resolve(),Path(BIN).resolve())
+            chook=json.loads(self.cursor.read_text())['hooks']['preToolUse'][0]
+            self.assertEqual(chook['matcher'],'Shell')
+            self.assertEqual(Path(shlex.split(chook['command'])[0]).resolve(),Path(BIN).resolve())
+            ahook=json.loads(self.antigravity.read_text())['arbiter']['PreToolUse'][0]
+            self.assertEqual(ahook['matcher'],'run_command')
+            self.assertEqual(Path(shlex.split(ahook['hooks'][0]['command'])[0]).resolve(),Path(BIN).resolve())
             self.cli('hook','uninstall')
             self.cli('hook','uninstall')
             for f in files:
-                if before is None or f==self.plugin: self.assertFalse(f.exists())
+                if before is None or f in (self.plugin,self.cursor,self.antigravity): self.assertFalse(f.exists())
                 else:
                     self.assertEqual(f.read_text(),before)
                     f.unlink()
+
+    def test_cursor_and_antigravity_roundtrip_and_payloads(self):
+        # Cursor: existing hooks preserved, roundtrip exact, Shell preToolUse rewrite + cwd
+        for before in [None,'{"version":1,"hooks":{"afterFileEdit":[{"command":"echo x"}]}}\n',
+                       '{"version":1,"hooks":{"preToolUse":[{"matcher":"Write","command":"echo w"}]}}']:
+            self.cursor.parent.mkdir(exist_ok=True)
+            if before is not None: self.cursor.write_text(before)
+            self.cli('hook','install','cursor')
+            self.cli('hook','install','cursor')
+            self.assertIn('installed',self.cli('hook','status','cursor'))
+            self.cli('hook','uninstall','cursor')
+            if before is None: self.assertFalse(self.cursor.exists())
+            else:
+                self.assertEqual(self.cursor.read_text(),before)
+                self.cursor.unlink()
+        # Antigravity: sibling top-level hooks preserved, roundtrip exact
+        for before in [None,'{"lint":{"PostToolUse":[{"matcher":"run_command","hooks":[{"command":"echo ok"}]}]}}\n']:
+            self.antigravity.parent.mkdir(parents=True,exist_ok=True)
+            if before is not None: self.antigravity.write_text(before)
+            self.cli('hook','install','antigravity')
+            self.cli('hook','install','antigravity')
+            self.assertIn('installed',self.cli('hook','status','antigravity'))
+            self.cli('hook','uninstall','antigravity')
+            if before is None: self.assertFalse(self.antigravity.exists())
+            else:
+                self.assertEqual(self.antigravity.read_text(),before)
+                self.antigravity.unlink()
+        # Payload rewriting + cwd resolution for both Cursor and Antigravity
+        sub=self.home/'ws'
+        sub.mkdir()
+        tool=sub/'local-check'
+        tool.write_text('#!/bin/sh\nexit 0\n')
+        tool.chmod(0o700)
+        cpayload=json.dumps({'hook_event_name':'preToolUse','tool_name':'Shell','cwd':str(sub),
+                             'tool_input':{'command':'./local-check --fast','timeout':30}})
+        cout=json.loads(self.cli('hook','cursor',data=cpayload))
+        self.assertTrue(cout['updated_input']['command'].endswith(' run --auto -- ./local-check --fast'))
+        self.assertEqual(cout['updated_input']['timeout'],30)
+        cskip=json.loads(self.cli('hook','cursor',data=json.dumps(
+            {'hook_event_name':'preToolUse','tool_name':'Shell','tool_input':{'command':'echo hi'}})))
+        self.assertEqual(cskip,{})
+        apayload=json.dumps({'hookEventName':'PreToolUse','cwd':str(sub),
+                             'toolCall':{'name':'run_command','args':{'CommandLine':'./local-check "a b"'}}})
+        aout=json.loads(self.cli('hook','antigravity',data=apayload))
+        self.assertEqual(aout['decision'],'allow')
+        self.assertTrue(aout['overwrite']['CommandLine'].endswith(' run --auto -- ./local-check "a b"'))
+        askip=json.loads(self.cli('hook','antigravity',data=json.dumps(
+            {'hookEventName':'PreToolUse','toolCall':{'name':'run_command','args':{'CommandLine':'echo hi'}}})))
+        self.assertEqual(askip,{})
 
     def test_preserves_later_additions(self):
         self.cli('hook','install','codex')
@@ -85,12 +143,14 @@ class Release(unittest.TestCase):
         self.assertFalse(self.claude.exists())
 
     def test_empty_config_env_vars_fallback(self):
-        self.env.update(XDG_CONFIG_HOME='',CLAUDE_CONFIG_DIR='',CODEX_HOME='')
+        self.env.update(XDG_CONFIG_HOME='',CLAUDE_CONFIG_DIR='',CODEX_HOME='',
+                        CURSOR_CONFIG_DIR='',GEMINI_CONFIG_DIR='')
         self.cli('hook','install')
-        self.assertTrue(all(p.exists() for p in (self.claude,self.codex,self.plugin)))
-        self.assertEqual(self.cli('hook','status').count('installed'),3)
+        all_files=(self.claude,self.codex,self.plugin,self.cursor,self.antigravity)
+        self.assertTrue(all(p.exists() for p in all_files))
+        self.assertEqual(self.cli('hook','status').count('installed'),5)
         self.cli('hook','uninstall')
-        self.assertFalse(any(p.exists() for p in (self.claude,self.codex,self.plugin)))
+        self.assertFalse(any(p.exists() for p in all_files))
 
     def test_invalid_or_conflicting_configs(self):
         self.codex.parent.mkdir()

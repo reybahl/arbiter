@@ -2,15 +2,17 @@
 
 ## Agent wiring
 
-Run `arbiter hook install` after installing the binary at its permanent path. In a terminal, use ↑/↓ to move, Space to toggle and Enter to install the selected hooks. Existing hooks stay installed until explicitly removed. Without a terminal this command installs all three adapters. To select just one, add `claude`, `codex` or `opencode`. The same selector works with `status` and `uninstall`.
+Run `arbiter hook install` after installing the binary at its permanent path. In a terminal, use ↑/↓ to move, Space to toggle and Enter to install the selected hooks. Existing hooks stay installed until explicitly removed. Without a terminal this command installs all five adapters. To select just one, add `claude`, `codex`, `opencode`, `cursor` or `antigravity`. The same selector works with `status` and `uninstall`.
 
 | Adapter | Default file | Mechanism |
 |---|---|---|
-| [Claude Code](https://code.claude.com/docs/en/hooks) | `~/.claude/settings.json` | Bash PreToolUse. Returns the original input with the command prefixed. Does not set an approval decision. |
+| [Claude Code](https://code.claude.com/docs/en/hooks) | `~/.claude/settings.json` | Bash PreToolUse. Returns the original input with the command prefixed. Does not set an approval decision. Also loaded natively by Grok Build 2.x. |
 | [Codex](https://learn.chatgpt.com/docs/hooks) | `~/.codex/hooks.json` | Bash PreToolUse. Codex requires an allow decision with updatedInput for rewrites. Review the definition with `/hooks`. No PermissionRequest handler is installed. |
 | [OpenCode](https://opencode.ai/docs/build/plugins/server/) | `~/.config/opencode/plugins/arbiter.js` | Local server plugin for the v2 tool execution hook and the v1 object interface. |
+| [Cursor](https://cursor.com/docs/agent/hooks) / Grok Build | `~/.cursor/hooks.json` | Shell `preToolUse`. Returns `updated_input` with the command prefixed. Does not override permission settings. Grok Build 2.x uses the Claude Code adapter above by default unless `cursor_hook_entries = true`. |
+| Antigravity | `~/.gemini/config/hooks.json` | `run_command` PreToolUse under top-level `"arbiter"`. Returns `overwrite.CommandLine` with the command prefixed. |
 
-The installer respects absolute `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `XDG_CONFIG_HOME`. It checks the selected files before writing, makes per-file atomic replacements, and preserves unrelated JSON spans. It refuses conflicting files, symlinks at the destination, unsupported JSON and files of 1 MiB or more. It never edits shell startup files or grants itself hook trust. Status inspects local files and cannot attest to the agent's trust or sandbox settings. Restart the agent after changes. Uninstall before moving the binary.
+The installer respects absolute `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`, `CURSOR_CONFIG_DIR` and `GEMINI_CONFIG_DIR`. It checks the selected files before writing, makes per-file atomic replacements, and preserves unrelated JSON spans. It refuses conflicting files, symlinks at the destination, unsupported JSON and files of 1 MiB or more. It never edits shell startup files or grants itself hook trust. Status inspects local files and cannot attest to the agent's trust or sandbox settings. Restart the agent after changes. Uninstall before moving the binary.
 
 ### How automatic selection learns
 

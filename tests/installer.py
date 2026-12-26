@@ -22,11 +22,13 @@ class Installer(unittest.TestCase):
         self.home = Path(tmp.name)
         self.env = dict(os.environ, HOME=tmp.name, TMPDIR=tmp.name,
                         PATH=f"{tmp.name}:/usr/bin:/bin:/usr/sbin:/sbin")
-        for key in ("PREFIX", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "CODEX_HOME", "ARBITER_HOME", "ARBITER_VERSION"):
+        for key in ("PREFIX", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "CODEX_HOME",
+                    "CURSOR_CONFIG_DIR", "GEMINI_CONFIG_DIR", "ARBITER_HOME", "ARBITER_VERSION"):
             self.env.pop(key, None)
         self.exe = self.home / ".local/bin/arbiter"
         self.configs = [self.home / path for path in (
-            ".claude/settings.json", ".codex/hooks.json", ".config/opencode/plugins/arbiter.js")]
+            ".claude/settings.json", ".codex/hooks.json", ".config/opencode/plugins/arbiter.js",
+            ".cursor/hooks.json", ".gemini/config/hooks.json")]
         self.stub("gh", "exit 72")
         self.stub("curl", "exit 73")
 
@@ -56,7 +58,7 @@ class Installer(unittest.TestCase):
         self.assertTrue(os.access(self.exe, os.X_OK))
         self.assertFalse(any(p.exists() for p in self.configs))
         self.install("--hooks", "codex")
-        self.assertEqual([p.exists() for p in self.configs], [False, True, False])
+        self.assertEqual([p.exists() for p in self.configs], [False, True, False, False, False])
         self.assertIn(str(self.exe.resolve()), self.configs[1].read_text())
 
     def test_piped_public(self):
@@ -135,11 +137,11 @@ class Installer(unittest.TestCase):
         self.archive()
         self.stub("curl", 'while [ "$1" != -o ]; do shift; done\ncp "$HOME/source.tgz" "$2"')
         text = self.terminal('cat "$1" | sh', [b" \x1b[B\x1b[B \r"])
-        for name in ("Claude Code", "Codex", "OpenCode"):
+        for name in ("Claude Code", "Codex", "OpenCode", "Cursor", "Antigravity"):
             self.assertIn(name, text)
         self.assertIn("↑↓ move", text)
         self.assertIn("\x1b[?25h", text)
-        self.assertEqual([p.exists() for p in self.configs], [True, False, True])
+        self.assertEqual([p.exists() for p in self.configs], [True, False, True, False, False])
         self.assertFalse((self.home / "wrong-tree").exists())
 
     def test_picker_cancel_skip_and_all(self):
@@ -158,7 +160,7 @@ class Installer(unittest.TestCase):
         self.assertFalse(self.exe.exists())
         text = self.terminal('sh "$1"', [b"\r"])
         self.assertIn("detected",text)
-        self.assertEqual([p.exists() for p in self.configs],[False,True,False])
+        self.assertEqual([p.exists() for p in self.configs],[False,True,False,False,False])
         self.assertIn("already configured",self.terminal('sh "$1"',[b"q"]))
 
     def test_update_preserves_state_and_recovers(self):
@@ -206,8 +208,8 @@ class Installer(unittest.TestCase):
     def test_flags_skip_picker(self):
         self.terminal('sh "$1" --no-hooks', [])
         self.assertFalse(any(p.exists() for p in self.configs))
-        self.terminal('sh "$1" --hooks codex,opencode,codex', [])
-        self.assertEqual([p.exists() for p in self.configs], [False, True, True])
+        self.terminal('sh "$1" --hooks codex,opencode,cursor,antigravity,codex', [])
+        self.assertEqual([p.exists() for p in self.configs], [False, True, True, True, True])
 
     def test_conflicting_selection_preserves_other_configs(self):
         self.configs[1].parent.mkdir()

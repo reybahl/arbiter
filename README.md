@@ -1,6 +1,6 @@
 # arbiter
 
-**A shared build queue for Claude Code, Codex and OpenCode on macOS (Apple Silicon).**
+**A shared build queue for Claude Code, Codex, OpenCode, Cursor (Grok Build) and Antigravity on macOS (Apple Silicon).**
 
 Eight Git worktrees still share one Mac. Arbiter learns how much CPU and memory your commands use, lets small checks run while big builds wait, and leases ports to dev servers. Built for memory-tight Macs (16–24 GiB) running 4–8 parallel worktrees where swap pressure, UI stalls and cache races hurt more than raw batch speed.
 
@@ -59,7 +59,7 @@ Both scheduled policies recorded **zero retries**. Arbiter checks the preferred 
 
 ## How it works
 
-The agent calls `make check` as usual. A hook in Claude Code or Codex, or a local plugin in OpenCode, lets Arbiter measure the command. Nothing needs to change in your Makefile.
+The agent calls `make check` as usual. A hook in Claude Code, Codex, Cursor (Grok Build) or Antigravity, or a local plugin in OpenCode, lets Arbiter measure the command. Nothing needs to change in your Makefile.
 
 **Learn once across linked Git worktrees.** Run `make check` in `packages/api` on one branch and the same command in `packages/api` on another branch uses that measurement. Each checkout still executes its own command with its own output, port and temporary directory when scheduled.
 
