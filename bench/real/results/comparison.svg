@@ -1,95 +1,96 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1028" viewBox="0 0 1080 1028" role="img" aria-labelledby="title desc">
 <title id="title">81% less waiting for a check result</title>
 <desc id="desc">At eight workspaces adaptive reduced median time for tsc and pytest relative to a two-job cap. The two-job cap had the lowest p99 foreground launch time. Unrestricted execution finished fastest.</desc>
-<rect width="1080" height="1028" fill="#F8F7F1" rx="12"/>
-<g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
-<path d="M40 29h15m6 0h5M40 37h5m6 0h15M40 45h11m6 0h9" fill="none" stroke="#006B55" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="78.0" y="46.0" text-anchor="start" font-size="27" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-1" fill="#132E2C">arbiter</text>
-<path d="M177.0 25.0L177.0 50.0" fill="none" stroke="#CED6CF" stroke-width="2" stroke-linejoin="round" />
-<text x="196.0" y="43.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">POLICY COMPARISON</text>
-<text x="1040.0" y="44.0" text-anchor="end" font-size="18" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="#4F615F">Apple M3 Pro   ·   18 GiB</text>
-<path d="M40.0 67.0L1040.0 67.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="38.0" y="124.0" text-anchor="start" font-size="46" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-1.5" fill="#132E2C">81% less waiting for a check result</text>
-<text x="40.0" y="162.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="#4F615F">Adaptive vs. a two-job cap at eight workspaces. The full batch took 1.02 s longer.</text>
-<path d="M40.0 194.0L1040.0 194.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="40.0" y="226.0" text-anchor="start" font-size="23" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="#132E2C">Check time</text>
-<text x="224.0" y="225.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">6 WORKSPACES</text>
-<text x="40.0" y="269.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#A6401C">Unscheduled</text>
-<path d="M224.0 262.0L257.0 262.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="269.0" y="269.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">0.89 s</text>
-<text x="40.0" y="309.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#515D92">Two-job cap</text>
-<path d="M224.0 302.0L375.9 302.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="387.9" y="309.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">4.11 s</text>
-<text x="40.0" y="349.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#006B55">Adaptive</text>
-<path d="M224.0 342.0L258.8 342.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="270.8" y="349.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">0.94 s</text>
-<text x="660.0" y="225.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">8 WORKSPACES</text>
-<path d="M660.0 262.0L738.7 262.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="750.7" y="269.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">2.13 s</text>
-<path d="M660.0 302.0L920.0 302.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="932.0" y="309.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">7.04 s</text>
-<path d="M660.0 342.0L708.1 342.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="720.1" y="349.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">1.30 s</text>
-<path d="M40.0 375.0L1040.0 375.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="40.0" y="407.0" text-anchor="start" font-size="23" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="#132E2C">Launch p99</text>
-<text x="224.0" y="406.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">6 WORKSPACES</text>
-<text x="40.0" y="450.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#A6401C">Unscheduled</text>
-<path d="M224.0 443.0L374.0 443.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="386.0" y="450.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">10.84 ms</text>
-<text x="40.0" y="490.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#515D92">Two-job cap</text>
-<path d="M224.0 483.0L365.9 483.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="377.9" y="490.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">10.26 ms</text>
-<text x="40.0" y="530.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#006B55">Adaptive</text>
-<path d="M224.0 523.0L328.6 523.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="340.6" y="530.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">7.56 ms</text>
-<text x="660.0" y="406.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">8 WORKSPACES</text>
-<path d="M660.0 443.0L920.0 443.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="932.0" y="450.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">18.79 ms</text>
-<path d="M660.0 483.0L743.2 483.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="755.2" y="490.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">6.01 ms</text>
-<path d="M660.0 523.0L791.7 523.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="803.7" y="530.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">9.52 ms</text>
-<path d="M40.0 556.0L1040.0 556.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="40.0" y="588.0" text-anchor="start" font-size="23" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="#132E2C">Peak memory</text>
-<text x="224.0" y="587.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">6 WORKSPACES</text>
-<text x="40.0" y="631.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#A6401C">Unscheduled</text>
-<path d="M224.0 624.0L417.8 624.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="429.8" y="631.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">1.45 GiB</text>
-<text x="40.0" y="671.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#515D92">Two-job cap</text>
-<path d="M224.0 664.0L418.7 664.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="430.7" y="671.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">1.46 GiB</text>
-<text x="40.0" y="711.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#006B55">Adaptive</text>
-<path d="M224.0 704.0L349.0 704.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="361.0" y="711.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">0.94 GiB</text>
-<text x="660.0" y="587.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">8 WORKSPACES</text>
-<path d="M660.0 624.0L920.0 624.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="932.0" y="631.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">1.95 GiB</text>
-<path d="M660.0 664.0L850.2 664.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="862.2" y="671.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">1.43 GiB</text>
-<path d="M660.0 704.0L838.1 704.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="850.1" y="711.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">1.34 GiB</text>
-<path d="M40.0 737.0L1040.0 737.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="40.0" y="769.0" text-anchor="start" font-size="23" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="#132E2C">Full batch</text>
-<text x="224.0" y="768.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">6 WORKSPACES</text>
-<text x="40.0" y="812.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#A6401C">Unscheduled</text>
-<path d="M224.0 805.0L355.6 805.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="367.6" y="812.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">6.89 s</text>
-<text x="40.0" y="852.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#515D92">Two-job cap</text>
-<path d="M224.0 845.0L372.0 845.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="384.0" y="852.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">7.75 s</text>
-<text x="40.0" y="892.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#006B55">Adaptive</text>
-<path d="M224.0 885.0L443.7 885.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="455.7" y="892.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">11.51 s</text>
-<text x="660.0" y="768.0" text-anchor="start" font-size="16" font-family="SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="#4F615F">8 WORKSPACES</text>
-<path d="M660.0 805.0L827.7 805.0" fill="none" stroke="#A6401C" stroke-width="14" stroke-linejoin="round" />
-<text x="839.7" y="812.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">8.78 s</text>
-<path d="M660.0 845.0L900.6 845.0" fill="none" stroke="#515D92" stroke-width="14" stroke-linejoin="round" />
-<text x="912.6" y="852.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">12.60 s</text>
-<path d="M660.0 885.0L920.0 885.0" fill="none" stroke="#006B55" stroke-width="14" stroke-linejoin="round" />
-<text x="932.0" y="892.0" text-anchor="start" font-size="20" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">13.62 s</text>
-<path d="M40.0 915.0L1040.0 915.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="40.0" y="953.0" text-anchor="start" font-size="21" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="#132E2C">At eight workspaces, the two-job cap cut p99 launch time by 68% vs. unscheduled.</text>
-<path d="M40.0 970.0L1040.0 970.0" fill="none" stroke="#CED6CF" stroke-width="1" stroke-linejoin="round" />
-<text x="40.0" y="1005.0" text-anchor="start" font-size="18" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="#4F615F">Three-run medians. Checks include queueing. Launch p99 measures how long /usr/bin/true took to run.</text>
+<style>:root{--bg:#fafafa;--surface:#f2f2f2;--border:#dddddd;--text:#111111;--muted:#666666;--barMuted:#9e9e9e;--accent:#28633f;--accentTint:#e9f0ec;--secondary:#6b4ca6;--secondaryTint:#f2eef8;--danger:#963d24;--dangerTint:#f5eae6;--codeText:#604381;--codeBg:#f2eef8;--codeBorder:#ded5ec;}@media(prefers-color-scheme:dark){:root{--bg:#0a0a0a;--surface:#181818;--border:#333333;--text:#f5f5f5;--muted:#999999;--barMuted:#606060;--accent:#b3df9b;--accentTint:#1d2619;--secondary:#c2b4f8;--secondaryTint:#1f1c29;--danger:#ffc3a8;--dangerTint:#281e1a;--codeText:#dbc6ff;--codeBg:#241c32;--codeBorder:#443353;}}</style>
+<rect x="0.5" y="0.5" width="1079" height="1027" fill="var(--bg)" stroke="var(--border)" stroke-width="1" rx="12"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<path d="M40 29h15m6 0h5M40 37h5m6 0h15M40 45h11m6 0h9" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="78.0" y="46.0" text-anchor="start" font-size="27" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-1" fill="var(--text)">arbiter</text>
+<path d="M177.0 25.0L177.0 50.0" fill="none" stroke="var(--border)" stroke-width="2" stroke-linejoin="round" />
+<text x="196.0" y="43.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">POLICY COMPARISON</text>
+<text x="1040.0" y="44.0" text-anchor="end" font-size="18" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="var(--muted)">Apple M3 Pro   ·   18 GiB</text>
+<path d="M40.0 67.0L1040.0 67.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="38.0" y="124.0" text-anchor="start" font-size="46" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-1.5" fill="var(--text)">81% less waiting for a check result</text>
+<text x="40.0" y="162.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="var(--muted)">Adaptive vs. a two-job cap at eight workspaces. The full batch took 1.02 s longer.</text>
+<path d="M40.0 194.0L1040.0 194.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="226.0" text-anchor="start" font-size="23" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="var(--text)">Check time</text>
+<text x="224.0" y="225.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">6 WORKSPACES</text>
+<text x="40.0" y="269.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--danger)">Unscheduled</text>
+<path d="M224.0 262.0L257.0 262.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="269.0" y="269.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">0.89 s</text>
+<text x="40.0" y="309.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--secondary)">Two-job cap</text>
+<path d="M224.0 302.0L375.9 302.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="387.9" y="309.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">4.11 s</text>
+<text x="40.0" y="349.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--accent)">Adaptive</text>
+<path d="M224.0 342.0L258.8 342.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="270.8" y="349.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">0.94 s</text>
+<text x="660.0" y="225.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">8 WORKSPACES</text>
+<path d="M660.0 262.0L738.7 262.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="750.7" y="269.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">2.13 s</text>
+<path d="M660.0 302.0L920.0 302.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="932.0" y="309.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">7.04 s</text>
+<path d="M660.0 342.0L708.1 342.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="720.1" y="349.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">1.30 s</text>
+<path d="M40.0 375.0L1040.0 375.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="407.0" text-anchor="start" font-size="23" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="var(--text)">Launch p99</text>
+<text x="224.0" y="406.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">6 WORKSPACES</text>
+<text x="40.0" y="450.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--danger)">Unscheduled</text>
+<path d="M224.0 443.0L374.0 443.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="386.0" y="450.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">10.84 ms</text>
+<text x="40.0" y="490.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--secondary)">Two-job cap</text>
+<path d="M224.0 483.0L365.9 483.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="377.9" y="490.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">10.26 ms</text>
+<text x="40.0" y="530.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--accent)">Adaptive</text>
+<path d="M224.0 523.0L328.6 523.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="340.6" y="530.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">7.56 ms</text>
+<text x="660.0" y="406.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">8 WORKSPACES</text>
+<path d="M660.0 443.0L920.0 443.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="932.0" y="450.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">18.79 ms</text>
+<path d="M660.0 483.0L743.2 483.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="755.2" y="490.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">6.01 ms</text>
+<path d="M660.0 523.0L791.7 523.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="803.7" y="530.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">9.52 ms</text>
+<path d="M40.0 556.0L1040.0 556.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="588.0" text-anchor="start" font-size="23" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="var(--text)">Peak memory</text>
+<text x="224.0" y="587.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">6 WORKSPACES</text>
+<text x="40.0" y="631.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--danger)">Unscheduled</text>
+<path d="M224.0 624.0L417.8 624.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="429.8" y="631.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">1.45 GiB</text>
+<text x="40.0" y="671.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--secondary)">Two-job cap</text>
+<path d="M224.0 664.0L418.7 664.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="430.7" y="671.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">1.46 GiB</text>
+<text x="40.0" y="711.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--accent)">Adaptive</text>
+<path d="M224.0 704.0L349.0 704.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="361.0" y="711.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">0.94 GiB</text>
+<text x="660.0" y="587.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">8 WORKSPACES</text>
+<path d="M660.0 624.0L920.0 624.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="932.0" y="631.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">1.95 GiB</text>
+<path d="M660.0 664.0L850.2 664.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="862.2" y="671.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">1.43 GiB</text>
+<path d="M660.0 704.0L838.1 704.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="850.1" y="711.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">1.34 GiB</text>
+<path d="M40.0 737.0L1040.0 737.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="769.0" text-anchor="start" font-size="23" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="700" letter-spacing="-0.4" fill="var(--text)">Full batch</text>
+<text x="224.0" y="768.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">6 WORKSPACES</text>
+<text x="40.0" y="812.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--danger)">Unscheduled</text>
+<path d="M224.0 805.0L355.6 805.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="367.6" y="812.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">6.89 s</text>
+<text x="40.0" y="852.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--secondary)">Two-job cap</text>
+<path d="M224.0 845.0L372.0 845.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="384.0" y="852.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">7.75 s</text>
+<text x="40.0" y="892.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--accent)">Adaptive</text>
+<path d="M224.0 885.0L443.7 885.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="455.7" y="892.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">11.51 s</text>
+<text x="660.0" y="768.0" text-anchor="start" font-size="16" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" letter-spacing="1.2" fill="var(--muted)">8 WORKSPACES</text>
+<path d="M660.0 805.0L827.7 805.0" fill="none" stroke="var(--danger)" stroke-width="14" stroke-linejoin="round" />
+<text x="839.7" y="812.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">8.78 s</text>
+<path d="M660.0 845.0L900.6 845.0" fill="none" stroke="var(--secondary)" stroke-width="14" stroke-linejoin="round" />
+<text x="912.6" y="852.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">12.60 s</text>
+<path d="M660.0 885.0L920.0 885.0" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round" />
+<text x="932.0" y="892.0" text-anchor="start" font-size="20" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">13.62 s</text>
+<path d="M40.0 915.0L1040.0 915.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="953.0" text-anchor="start" font-size="21" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="600" letter-spacing="0" fill="var(--text)">At eight workspaces, the two-job cap cut p99 launch time by 68% vs. unscheduled.</text>
+<path d="M40.0 970.0L1040.0 970.0" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round" />
+<text x="40.0" y="1005.0" text-anchor="start" font-size="18" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-weight="500" letter-spacing="0" fill="var(--muted)">Three-run medians. Checks include queueing. Launch p99 measures how long /usr/bin/true took to run.</text>
 </g>
 </svg>
